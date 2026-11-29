@@ -3,18 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f3f7f1" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#18221c" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="果子来了会员端：浏览时令鲜果、预约到店自提、查看预约与积分好礼。">
-  <title>果子来了 · 会员端</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="果子来了会员端：时令鲜果在线预约、到店自提、会员积分好礼。">
+  <title>果子来了 · 鲜果预约</title>
   <link rel="stylesheet" href="{% static 'shared/theme.css' %}">
-  <link rel="stylesheet" href="{% static 'customer/app.css' %}?v=20261104-green">
+  <link rel="stylesheet" href="{% static 'customer/app.css' %}?v=20261129-layout2">
 </head>
 <body class="ct-theme">
-  <div id="app"><div class="fm-app ct-app"><div class="fm-section" role="status" aria-label="正在加载果子来了"><div class="fm-skeleton"></div><div class="fm-skeleton"></div><div class="fm-skeleton"></div></div></div></div>
+  <div id="app">
+    <div class="fm-app ct-app">
+      <div class="fm-section" role="status" aria-label="正在加载果子来了">
+        <div class="fm-skeleton"></div>
+        <div class="fm-skeleton"></div>
+        <div class="fm-skeleton"></div>
+      </div>
+    </div>
+  </div>
   <noscript>请开启 JavaScript，以浏览鲜果和预约到店自提。</noscript>
   <script src="{% static 'vendor/vue.global.prod.js' %}"></script>
   <script src="{% static 'shared/api.js' %}"></script>
-  <script src="{% static 'customer/app.js' %}?v=20261104-orders"></script>
+  <script src="{% static 'customer/app.js' %}?v=20261129-layout1"></script>
 </body>
 </html>

@@ -214,6 +214,10 @@ test('logged-in orders and other protected routes retain their original views', 
   const s = setup(); const app = s.instance(s.App);
   app.resolved = s.resolve('/orders'); s.state.user = { id: 1 };
   assert.equal(app.view, 'ct-orders');
-  s.state.user = null; app.resolved = s.resolve('/me');
+  s.state.user = null; app.resolved = s.resolve('/points/logs');
   assert.equal(app.view, 'ct-auth');
+  app.resolved = s.resolve('/me');
+  assert.equal(app.view, 'ct-me');
+  app.resolved = s.resolve('/order');
+  assert.equal(app.view, 'ct-menu');
 });
