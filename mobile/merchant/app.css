@@ -469,87 +469,96 @@
 .mc-daterow-sep { flex: none; font-size: var(--fs-2xs); color: var(--c-sub); }
 
 /* ============================================================================
- * 11. iOS 风格主题层（本轮重新设计）
+ * 11. 主题层：与客户端 0.4.2 同一套视觉语言
  * ----------------------------------------------------------------------------
- * 设计读数：移动端商户经营后台，受众是个体水果店主；语言取 **iOS 原生 App** 的
- *   「分组列表 + 大圆角 + 半透明材质 + 单一高饱和强调色」，
- *   而不是 apple.com 官网那种大字号营销版式 —— 后台要密度，不要海报。
- * Dials：VARIANCE 4 / MOTION 3 / DENSITY 5。
+ * 设计读数：移动端商户经营后台，受众是个体水果店主。客户端这一版把界面统一成
+ *   「深林绿品牌色 + 暖白底 + 大圆角白卡 + 柔和绿色投影 + 底部图标标签栏」，
+ *   商户端同步同一套，两端在视觉上是一家的。后台仍要密度，所以卡片比客户端
+ *   更紧凑、字号略小，但色板、圆角、投影、导航结构保持一致。
  *
- * 配色策略（本轮最关键的取舍，不是偷懒）：
- *   高饱和色（绿 #00C853 / 橙 #FF9500 / 红 #FF3B30）只用在「色块、图表、徽章、
- *   选中标签」这些不承载小字的地方，配**深色文字**（实测 7.5~9.2:1）。
- *   凡是白字压在高饱和色上的地方（主按钮、chip 选中态）一律退到加深版
- *   --c-brand-ink #087A42：它压白字是 5.42:1、压浅绿底是 4.98:1。
- *   一句话：鲜艳留给面积，对比留给文字。这不是保守，是 iOS 自己也在做的事
- *   （系统绿按钮上 iOS 用的是深色而不是白色文字）。
+ * 配色策略（关键取舍）：
+ *   主色用深林绿 #1F6F43 而不是客户端首页那种饱和亮绿 —— 后台满屏都是可点区域，
+ *   亮绿铺开会很吵；深绿压白字 6.15:1，既能做填充也能直接做文字色，一个色干两件事。
+ *   提醒色（橙/红/蓝）一律「浅底 + 深字」的小药丸，不用实心白字：
+ *   实测白字压 #D97719 只有 3.18:1，而 #A85A0D 压 #FFF4E5 是 4.68:1。
+ *
+ * 与客户端的一处刻意不同：次要文字色客户端取 #747F78（白底 4.16:1，正文不达标），
+ *   商户端改用同色系的 #5F6A63（白底 5.63:1 / 暖白底 5.20:1）。观感几乎一致，但过 AA。
  * ==========================================================================*/
 
 /* 11.1 设计令牌 */
 :root {
-  /* —— 颜色（iOS 系统色板） —— */
-  --c-bg:         #F2F2F7;   /* iOS 分组背景 */
+  /* —— 颜色：与客户端同源 —— */
+  --c-bg:         #F6F6F2;   /* 暖白底（客户端同款），不再是冷灰 */
   --c-card:       #FFFFFF;
-  --c-ink:        #1C1C1E;   /* iOS label，对白 17.0:1 */
-  --c-sub:        #6B6B70;   /* iOS secondary label，对白 5.30:1 */
-  --c-line:       #E5E5EA;   /* iOS separator */
+  --c-ink:        #1E2420;   /* 对暖白底 14.59:1 */
+  --c-sub:        #5F6A63;   /* 对白 5.63:1 / 对暖白底 5.20:1 */
+  --c-line:       #ECEEE9;
 
-  --c-brand:      #00C853;   /* 鲜艳绿：只做填充 / 图表 / 图标 */
-  --c-brand-dark: #00A344;
-  --c-brand-soft: #E6FAEE;
-  --c-brand-ink:  #087A42;   /* 文字与白字填充：对白 5.42、对浅绿底 4.98 */
+  --c-brand:      #1F6F43;   /* 深林绿：填充、图标、图表、文字通吃 */
+  --c-brand-dark: #155231;
+  --c-brand-soft: #EAF5EE;
+  --c-brand-ink:  #1F6F43;   /* 文字版主色，对白 6.15:1 */
 
-  --c-leaf:       #087A42;
-  --c-leaf-soft:  #E6FAEE;
+  --c-leaf:       #2A8552;
+  --c-leaf-soft:  #E9F6EE;
 
-  --c-warn:       #FF9500;   /* iOS orange */
-  --c-warn-soft:  #FFE2B8;   /* 徽章底比默认的浅橙更有存在感，字仍 4.63:1 */
-  --c-warn-ink:   #8F5A00;   /* 对浅橙底 4.63:1 */
+  --c-warn:       #D97719;
+  --c-warn-soft:  #FFF4E5;
+  --c-warn-ink:   #A85A0D;   /* 对浅橙底 4.68:1 */
 
-  --c-danger:     #FF3B30;   /* iOS red */
-  --c-danger-soft:#FFEBEA;
-  --c-danger-ink: #C4271C;   /* 对浅红底 5.01:1 */
+  --c-danger:     #CF432A;
+  --c-danger-soft:#FFF1EE;
+  --c-danger-ink: #A8321F;   /* 对浅红底 6.07:1 */
 
-  --c-info:       #0A84FF;
-  --c-info-soft:  #EAF1FF;
-  --c-info-ink:   #0A62C4;   /* 对浅蓝底 5.21:1 */
+  --c-info:       #2E67C9;
+  --c-info-soft:  #EBF2FF;
+  --c-info-ink:   #25529E;   /* 对浅蓝底 6.72:1 */
 
-  /* —— 形状：Apple 的大圆角 —— */
+  /* 客户端那两个用于深色渐变的端点，同步过来 */
+  --c-green-deep: #184E31;
+  --c-green-mid:  #236F45;
+  --c-cream:      #FCFAF5;
+  --c-gold:       #C9973B;
+
+  /* —— 形状：客户端用 16px 卡片，后台同款 —— */
   --r-sm:        10px;
   --r-md:        16px;
-  --r-lg:        22px;
-  --mc-r-frame:  44px;
+  --r-lg:        20px;
+  --mc-r-frame:  20px;
 
-  /* —— 字号：iOS 排版刻度（12 / 13 / 15 / 17 / 22 / 28） —— */
+  /* —— 字号：后台比客户端紧一档（12 / 13 / 15 / 17 / 21 / 26） —— */
   --fs-2xs: 12px;
   --fs-xs:  13px;
   --fs-sm:  15px;
   --fs-md:  17px;
-  --fs-lg:  22px;
-  --fs-xl:  28px;
+  --fs-lg:  21px;
+  --fs-xl:  26px;
 
-  /* —— 材质与缓动 —— */
-  --mc-hairline: rgba(60, 60, 67, .14);
-  --mc-shadow:   0 1px 2px rgba(0, 0, 0, .04), 0 10px 24px -18px rgba(0, 0, 0, .3);
+  /* —— 材质与缓动：投影带绿调，这是客户端那套「柔和不脏」的来源 —— */
+  --mc-hairline: rgba(22, 46, 31, .08);
+  --mc-shadow-sm: 0 2px 10px rgba(22, 46, 31, .05);
+  --mc-shadow-md: 0 6px 20px rgba(22, 46, 31, .08);
+  --mc-shadow:   var(--mc-shadow-sm);
   --mc-ease:     cubic-bezier(.32, .72, 0, 1);
 }
 
-/* 11.2 外壳：分组背景 + 毛玻璃导航（iOS 的材质感就在这两条上） */
+/* 11.2 外壳：暖白底 + 毛玻璃导航（与客户端 .ct-navbar / .ct-tabbar 同一手法） */
 .fm-app { background: var(--c-bg); box-shadow: none; }
 .fm-navbar, .fm-tabbar {
-  background: rgba(255, 255, 255, .82);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-          backdrop-filter: saturate(180%) blur(20px);
+  background: rgba(255, 255, 255, .96);
+  -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
   box-shadow: none;
 }
-.fm-navbar { border-bottom: .5px solid var(--mc-hairline); }
-.fm-tabbar { border-top: .5px solid var(--mc-hairline); }
-.fm-navbar-title { font-size: var(--fs-md); font-weight: 600; letter-spacing: -.015em; }
-.fm-navbar-sub { font-size: var(--fs-xs); color: var(--c-sub); }
-.fm-tab { font-size: 10px; }
-.fm-tab.active { color: var(--c-brand-ink); }
-/* 角标用加深红：白字压 #FF3B30 只有 3.9:1，压 #C4271C 是 5.75:1 */
-.fm-tab-badge { background: var(--c-danger-ink); color: #fff; font-weight: 700; }
+.fm-navbar { border-bottom: 1px solid rgba(22, 46, 31, .05); }
+.fm-tabbar { border-top: 1px solid var(--c-line); box-shadow: 0 -2px 12px rgba(20, 38, 28, .04); }
+.fm-navbar-title { font-size: var(--fs-md); font-weight: 700; letter-spacing: .02em; }
+.fm-navbar-sub { font-size: var(--fs-xs); color: var(--c-sub); font-weight: 500; }
+.fm-tab { font-size: 11px; color: #7C8780; }
+.fm-tab.active { color: var(--c-brand); font-weight: 700; }
+/* 角标：白字压 --c-danger 是 4.68:1，够 AA，不再需要额外的加深版 */
+.fm-tab-badge { background: var(--c-danger); color: #fff; font-weight: 700; }
 
 /* 11.3 卡片与列表：白卡 + 发丝线，不画装饰边框 */
 .fm-card, .fm-list { border-radius: var(--r-md); box-shadow: var(--mc-shadow); }
@@ -563,9 +572,7 @@
   margin: var(--sp-20) var(--sp-16) var(--sp-8);
 }
 
-/* 11.4 按钮：实心按钮直接用高饱和绿 + 深色字。
-   #04220F 压 #00C853 是 7.56:1，比「白字压加深绿」的 5.42:1 还高，
-   所以这一笔既是最鲜艳的，也是最安全的 —— 不用在高饱和和可读性之间二选一。 */
+/* 11.4 按钮：主按钮用客户端的深绿渐变 + 白色字（6.15:1 起，压渐变更深端更高） */
 .fm-btn {
   border-radius: var(--r-sm);
   transition: transform .18s var(--mc-ease), background-color .18s var(--mc-ease);
@@ -573,117 +580,123 @@
 .fm-btn:active { transform: scale(.96); }
 .fm-btn-sm { height: 34px; font-size: var(--fs-xs); border-radius: var(--r-sm); }
 .fm-btn-primary {
-  background: var(--c-brand);
+  background: linear-gradient(135deg, var(--c-green-deep), var(--c-green-mid));
   border-color: transparent;
-  color: #04220F;
+  color: #FFFFFF;
   font-weight: 600;
-  box-shadow: 0 8px 18px -12px rgba(0, 200, 83, .95), inset 0 1px 0 rgba(255, 255, 255, .32);
+  box-shadow: 0 4px 12px rgba(24, 78, 49, .24);
 }
 .fm-btn-ghost { background: var(--c-brand-soft); border-color: transparent; color: var(--c-brand-ink); }
-.fm-btn-danger { background: var(--c-danger-soft); border-color: #FFD5D1; color: var(--c-danger-ink); }
-.fm-btn-leaf { background: var(--c-brand-ink); border-color: transparent; color: #fff; }
+.fm-btn-danger { background: var(--c-danger-soft); border-color: #F7DCD6; color: var(--c-danger-ink); }
+.fm-btn-leaf { background: var(--c-brand); border-color: transparent; color: #FFFFFF; }
 .fm-btn:disabled { opacity: .45; }
 
-/* 11.5 状态标签：选中态用高饱和绿 + 深色字（7.56:1），这是全站最"鲜"的一笔 */
+/* 11.5 状态标签：选中态深绿填充 + 白字（6.15:1） */
 .fm-chip {
-  border: .5px solid var(--c-line);
+  border: 1px solid var(--c-line);
   font-size: var(--fs-xs);
   transition: background-color .18s var(--mc-ease), color .18s var(--mc-ease);
 }
 .fm-chip.active {
   background: var(--c-brand); border-color: var(--c-brand);
-  color: #04220F; font-weight: 600;
+  color: #FFFFFF; font-weight: 600;
 }
 
 /* 11.6 表单 */
 .fm-input, .fm-select, .fm-textarea {
-  border: .5px solid var(--c-line);
+  border: 1px solid var(--c-line);
   border-radius: var(--r-sm);
   font-size: var(--fs-md);
   transition: border-color .18s var(--mc-ease), box-shadow .18s var(--mc-ease);
 }
 .fm-input:focus, .fm-select:focus, .fm-textarea:focus {
   border-color: var(--c-brand);
-  box-shadow: 0 0 0 3px rgba(0, 200, 83, .16);
+  box-shadow: 0 0 0 3px rgba(31, 111, 67, .16);
 }
 .fm-label { font-size: var(--fs-xs); }
-/* 浏览器默认占位符灰约 4.6:1，压到和次要文字同一级（5.30:1） */
+/* 占位符压到和次要文字同一级（5.63:1） */
 .fm-input::placeholder, .fm-textarea::placeholder { color: var(--c-sub); opacity: 1; }
 
-/* 11.7 概览主卡：iOS 的「高饱和色块 + 深色字」，橙色表示待处理、绿色表示清空 */
+/* 11.7 概览主卡：用客户端那张「深绿渐变横幅」的语法。
+   待处理 = 深绿渐变 + 白字（撑住视线的第一落点）；
+   已清空 = 退回浅绿白卡，把「没有急事」这件事也画出来，而不是继续占一块彩色。 */
 .mc-todo {
-  background: linear-gradient(135deg, #FFB340 0%, #FF9500 100%);
+  background: linear-gradient(125deg, #174C2F 0%, #236D43 58%, #2E8451 100%);
   border-left: 0;
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   padding: var(--sp-20);
-  color: #3A2200;
-  box-shadow: 0 18px 36px -20px rgba(255, 149, 0, .8);
+  color: #FFFFFF;
+  box-shadow: var(--mc-shadow-md);
 }
 .mc-todo.is-clear {
-  background: linear-gradient(135deg, #3DDC84 0%, #00C853 100%);
-  color: #04220F;
-  box-shadow: 0 18px 36px -20px rgba(0, 200, 83, .65);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7FBF8 100%);
+  color: var(--c-ink);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--mc-shadow-sm);
 }
-.mc-todo-label { color: inherit; opacity: .78; }
+.mc-todo-label { color: inherit; opacity: .8; font-size: var(--fs-xs); }
 .mc-todo-num {
-  color: inherit; font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.02em;
+  color: inherit; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
 }
-.mc-todo-num em { color: inherit; opacity: .8; }
-.mc-todo-desc { color: inherit; opacity: .74; }
-/* 上面 10.2 里有更具体的 .is-clear 变体颜色，这里统一收回成「继承卡片前景色」 */
-.mc-todo.is-clear .mc-todo-label,
-.mc-todo.is-clear .mc-todo-num,
-.mc-todo.is-clear .mc-todo-desc { color: inherit; }
-/* 色块上的按钮反过来用深色，这是 iOS 在彩色卡片上的常规做法 */
-.mc-todo .fm-btn-primary { background: rgba(22, 14, 0, .82); color: #fff; box-shadow: none; }
-.mc-todo.is-clear .fm-btn-primary { background: rgba(0, 44, 22, .82); color: #fff; }
+.mc-todo-num em { color: inherit; opacity: .84; }
+.mc-todo-desc { color: inherit; opacity: .82; }
+.mc-todo.is-clear .mc-todo-label { color: var(--c-sub); opacity: 1; }
+.mc-todo.is-clear .mc-todo-num { color: var(--c-brand); }
+.mc-todo.is-clear .mc-todo-desc { color: var(--c-sub); opacity: 1; }
+/* 深绿卡上的按钮反过来用白色实心 + 深绿字，像客户端横幅里那颗 CTA */
+.mc-todo .fm-btn-primary { background: #FFFFFF; color: var(--c-green-deep); box-shadow: none; }
+.mc-todo.is-clear .fm-btn-primary {
+  background: linear-gradient(135deg, var(--c-green-deep), var(--c-green-mid));
+  color: #FFFFFF;
+}
 
-/* 11.8 指标列表：iOS 的 inset grouped list */
-.mc-metrics { border-radius: var(--r-md); box-shadow: var(--mc-shadow); }
+/* 11.8 指标列表：白卡 + 发丝线，数字用深绿、等宽数字防跳动 */
+.mc-metrics { border-radius: var(--r-md); box-shadow: var(--mc-shadow-sm); }
 .mc-metric { padding: 14px var(--sp-16); }
-.mc-metric + .mc-metric { border-top: .5px solid var(--mc-hairline); }
+.mc-metric + .mc-metric { border-top: 1px solid var(--mc-hairline); }
 .mc-metric span { font-size: var(--fs-sm); color: var(--c-ink); }
-.mc-metric b { font-size: var(--fs-md); font-weight: 600; color: var(--c-ink); }
+.mc-metric b {
+  font-size: var(--fs-md); font-weight: 700; color: var(--c-brand-ink);
+  font-variant-numeric: tabular-nums;
+}
 .mc-metric b.is-zero { color: var(--c-sub); font-weight: 400; }
 
-/* 11.9 图表：高饱和渐变柱子 */
+/* 11.9 图表：深绿渐变柱子（与客户端 .ct-wallet-cell 的数字同色相） */
 .mc-trend-bar {
-  background: linear-gradient(180deg, #3DDC84 0%, var(--c-brand-dark) 100%);
+  background: linear-gradient(180deg, #2E8451 0%, var(--c-green-deep) 100%);
   border-radius: 4px 4px 0 0;
 }
-.mc-seg { background: rgba(120, 120, 128, .12); }
-.mc-seg-btn { font-size: var(--fs-2xs); padding: 5px 12px; }
-.mc-seg-btn.is-on { border-radius: var(--r-pill); box-shadow: 0 1px 3px rgba(0, 0, 0, .14); }
+.mc-seg { background: #EDF0EC; }
+.mc-seg-btn { font-size: var(--fs-2xs); padding: 5px 12px; color: var(--c-sub); }
+.mc-seg-btn.is-on { border-radius: var(--r-pill); color: var(--c-green-deep); background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .06); }
 
 /* 11.10 商品卡 */
-.mc-goods-img { border-radius: 12px; background: var(--c-bg); }
-.mc-goods-img--empty { background: var(--c-bg); }
-.mc-goods-head b { font-weight: 600; }
+.mc-goods-img { border-radius: 12px; background: #F2F4F1; }
+.mc-goods-img--empty { background: #F2F4F1; }
+.mc-goods-head b { font-weight: 700; }
 
 /* 11.11 空态 / 骨架 */
-.fm-empty-ring { border-color: #C7C7CC; }
-.fm-skeleton { background: #E8E8ED; border-radius: var(--r-md); }
+.fm-empty-ring { border-color: #CFD8D2; }
+.fm-skeleton { background: #EDF0EC; border-radius: var(--r-md); }
 
-/* 11.12 状态徽章：从浅底细字改成实心高饱和 + 深色字。
-   徽章面积不大，但每张订单卡都有一枚，是列表页最主要的彩色来源；
-   实心 + 深字实测 5.7~8.4:1，比原来的浅底方案反而不容易看漏状态。 */
-.fm-badge.is-warn   { background: var(--c-warn);   color: #3A2200; }
+/* 11.12 状态徽章：改成客户端那种「浅底 + 深字」的小药丸。
+   实心高饱和在深绿主色旁边会抢焦点，浅底反而让状态更像「标签」而不是按钮。 */
+.fm-badge.is-warn   { background: var(--c-warn-soft);   color: var(--c-warn-ink); }
 .fm-badge.is-ok,
-.fm-badge.is-brand  { background: var(--c-brand);  color: #04220F; }
-.fm-badge.is-info   { background: var(--c-info);   color: #001A33; }
-.fm-badge.is-danger { background: var(--c-danger); color: #2A0500; }
+.fm-badge.is-brand  { background: var(--c-brand-soft);  color: var(--c-brand-ink); }
+.fm-badge.is-info   { background: var(--c-info-soft);   color: var(--c-info-ink); }
+.fm-badge.is-danger { background: var(--c-danger-soft); color: var(--c-danger-ink); }
 
-/* 11.12 电脑端：把手机框做成带机身的「真机」，这是最像 iOS 的一眼信号 */
+/* 11.13 电脑端：与客户端同样的「居中手机 + 柔和绿色投影」，不放假机身 */
 @media (min-width: 620px) {
   html, body {
-    background-color: #E9E9EE;
-    background-image: radial-gradient(120% 90% at 50% 0%, #FAFAFC 0%, #E9E9EE 58%, #DCDCE3 100%);
+    background-color: #E9EDE8;
+    background-image: radial-gradient(120% 90% at 50% 0%, #EFF3EE 0%, #E1E8E2 65%, #D8E0D9 100%);
+    background-attachment: fixed;
   }
   .fm-app {
-    box-shadow:
-      0 0 0 9px #1C1C1E,
-      0 0 0 10px #3A3A3C,
-      0 34px 70px -26px rgba(0, 0, 0, .5);
+    box-shadow: 0 20px 56px rgba(20, 42, 30, .16), 0 0 0 1px rgba(22, 46, 31, .06);
   }
 }
 
@@ -805,7 +818,7 @@
   transition: background-color .18s var(--mc-ease), box-shadow .18s var(--mc-ease);
 }
 .fm-seg-btn.is-on {
-  background: var(--c-brand); color: #04220F; font-weight: 600;
+  background: var(--c-brand); color: #FFFFFF; font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, .14);
 }
 .fm-seg-btn:focus-visible { outline: 2px solid var(--c-brand); outline-offset: 1px; }
@@ -836,16 +849,16 @@
   transition: transform .12s var(--mc-ease);
 }
 
-/* 12.9 登录页：把行内的旧绿色渐变换成品牌鲜艳绿的应用图标式色块 */
+/* 12.9 登录页：应用图标改成与客户端 .ct-auth-brand 同款的深绿渐变方块 */
 .mc-auth-logo {
   width: 76px; height: 76px; margin: 0 auto var(--sp-20);
-  border-radius: 22px;
+  border-radius: 20px;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(160deg, #3DDC84 0%, #00C853 46%, #00A344 100%);
-  box-shadow: 0 18px 34px -16px rgba(0, 200, 83, .8), inset 0 1px 0 rgba(255, 255, 255, .45);
+  background: linear-gradient(135deg, var(--c-green-deep), var(--c-green-mid));
+  box-shadow: 0 18px 34px -16px rgba(24, 78, 49, .7), inset 0 1px 0 rgba(255, 255, 255, .18);
 }
 .mc-auth-logo-mark {
-  font-size: 34px; font-weight: 700; color: #04220F; letter-spacing: -.02em;
+  font-size: 34px; font-weight: 700; color: #FFFFFF; letter-spacing: -.02em;
 }
 .fm-auth .mc-auth-title {
   margin: 0 0 var(--sp-8);
@@ -879,7 +892,7 @@
   position: absolute; left: 6px; top: 6px;
   padding: 2px 7px; border-radius: 7px;
   font-size: var(--fs-2xs); font-weight: 600;
-  color: #04220F; background: var(--c-brand);
+  color: #FFFFFF; background: var(--c-brand);
 }
 .mc-gallery-del {
   position: absolute; right: 4px; top: 4px;
@@ -911,3 +924,65 @@
   -webkit-tap-highlight-color: transparent;
 }
 .mc-gallery-btn:active { background: #D6F5E3; }
+
+/* ============================================================================
+ * 13. 与客户端 0.4.2 同步的三件套：图标、标签栏、确认弹层
+ * ----------------------------------------------------------------------------
+ * 客户端这一版把「emoji 图标 + window.confirm」换成了「内联 SVG + 底部弹层」。
+ * 这两样都是风格不可控的源头：emoji 在不同设备上形态各异，原生 confirm 在手机上
+ * 会把页面顶歪且无法配色。商户端这里用同一套，两端才算真的一致。
+ * ==========================================================================*/
+
+/* 13.1 内联图标：尺寸随字走，颜色随 currentColor 走 */
+.mc-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; flex: none;
+}
+.mc-icon svg { width: 100%; height: 100%; display: block; }
+
+/* 13.2 底部标签栏：图标在上、文字在下，与客户端 .ct-tabbar 同构 */
+.mc-tabbar .fm-tab {
+  position: relative;
+  gap: 3px;
+  font-size: 11px;
+  color: #7C8780;
+  cursor: pointer;
+}
+.mc-tabbar .fm-tab.active { color: var(--c-brand); font-weight: 700; }
+.mc-tab-icon {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px;
+}
+.mc-tab-icon .mc-icon { width: 22px; height: 22px; }
+.mc-tab-badge {
+  position: absolute; top: -4px; right: -10px;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 999px;
+  background: var(--c-danger); color: #fff;
+  font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+}
+
+/* 13.3 确认弹层：顶部拖拽条 + 正文，沿用共享层 .fm-sheet 的骨架 */
+.mc-sheet-handle {
+  width: 36px; height: 4px; border-radius: 99px; background: #DDE2DE;
+  margin: -4px auto 12px;
+}
+.mc-confirm-body {
+  margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--c-sub);
+  overflow-wrap: anywhere;
+}
+
+/* 13.4 页面容器：给底部标签栏留出安全距离（客户端 .ct-app 同款） */
+.mc-app { min-height: 100vh; display: flex; flex-direction: column; }
+.mc-app .fm-body {
+  flex: 1;
+  padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 16px);
+}
+
+/* 13.5 骨架屏与空态跟着暖白底一起调色 */
+.fm-boot { background: var(--c-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-skeleton, .fm-toast, .fm-btn, .mc-tabbar .fm-tab { animation: none !important; transition: none !important; }
+}
