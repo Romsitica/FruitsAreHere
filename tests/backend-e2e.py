@@ -397,6 +397,40 @@ for _ in range(5):
 st, r = call("POST", "/auth/login/sms", {"phone": lock_phone, "code": lock_code})
 check("5 wrong attempts invalidate code", st == 400 and "次数" in r.get("error", ""), r.get("error", ""))
 
+# 16. 账号登录（account 可为用户名/手机号）与忘记密码
+st, r = call("POST", "/auth/login", {"account": "13900000001", "password": "123456"})
+check("login by account works", st == 200 and bool(r.get("token")), f"{st} {r.get('error', '')}")
+
+reset_phone = rand_phone()
+st, r = call("POST", "/auth/register",
+             {"phone": reset_phone, "password": "oldpass123", "nickname": "重置测试"})
+old_token = r.get("token", "")
+check("register user for password reset", st == 200 and bool(old_token), f"{st} {r.get('error', '')}")
+
+st, r = sms_send(reset_phone, "203.0.113." + str(random.randint(1, 254)))
+reset_code = r.get("debugCode", "")
+bad = "111111" if reset_code != "111111" else "222222"
+st, r = call("POST", "/auth/password/reset",
+             {"phone": reset_phone, "code": bad, "password": "newpass123"})
+check("reset with wrong code -> 400", st == 400, r.get("error", ""))
+
+st, r = call("POST", "/auth/password/reset",
+             {"phone": reset_phone, "code": reset_code, "password": "newpass123"})
+check("reset password with valid code", st == 200, f"{st} {r.get('error', '')}")
+
+st, r = call("POST", "/auth/login", {"phone": reset_phone, "password": "oldpass123"})
+check("old password rejected after reset", st == 401, f"{st}")
+
+st, r = call("POST", "/auth/login", {"phone": reset_phone, "password": "newpass123"})
+check("new password works after reset", st == 200 and bool(r.get("token")), f"{st}")
+
+st, r = call("GET", "/auth/me", token=old_token)
+check("reset revokes old tokens", st == 401, f"{st}")
+
+st, r = call("POST", "/auth/password/reset",
+             {"phone": rand_phone(), "code": "123456", "password": "x123456"})
+check("reset unknown phone -> 404", st == 404, f"{st}")
+
 failed = [n for n, okk, _ in results if not okk]
 print(f"\n{len(results) - len(failed)}/{len(results)} passed")
 if failed:

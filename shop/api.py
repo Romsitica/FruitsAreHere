@@ -24,6 +24,7 @@ from .auth import (
 )
 from .models import (
     Announcement,
+    AuthToken,
     BalanceLog,
     Order,
     PointsLog,
@@ -164,12 +165,16 @@ def register(request):
 @api(methods=("POST",))
 def login(request):
     data = body(request)
-    phone = need_str(data, "phone", max_length=11)
     password = need_str(data, "password", max_length=64)
+    # 账号可以是手机号或用户名；老前端只传 phone，继续保持兼容
+    account = (
+        need_str(data, "account", max_length=32, required=False)
+        or need_str(data, "phone", max_length=11)
+    )
 
-    user = User.objects.filter(phone=phone).first()
+    user = User.objects.filter(Q(phone=account) | Q(username=account)).first()
     if user is None or not check_password(password, user.password):
-        raise ApiError("手机号或密码不正确", status=401)
+        raise ApiError("账号或密码不正确", status=401)
 
     user.last_login = datetime.now()
     user.save(update_fields=["last_login"])
@@ -305,6 +310,27 @@ def sms_login(request):
     user.last_login = datetime.now()
     user.save(update_fields=["last_login"])
     return ok(token=issue_token(user), user=user.to_dict(), created=created)
+
+
+@api(methods=("POST",))
+def password_reset(request):
+    """忘记密码：验证码校验通过后重设密码，并让该账号所有旧令牌失效。"""
+    data = body(request)
+    phone = need_str(data, "phone", max_length=11)
+    code = need_str(data, "code", max_length=6)
+    password = need_str(data, "password", max_length=64)
+    if not PHONE_RE.match(phone):
+        raise ApiError("手机号格式不正确")
+    if len(password) < 6:
+        raise ApiError("密码至少 6 位")
+    user = User.objects.filter(phone=phone).first()
+    if user is None:
+        raise ApiError("该手机号未注册", status=404)
+    _consume_sms(phone, code)
+    user.password = make_password(password)
+    user.save(update_fields=["password"])
+    AuthToken.objects.filter(user=user).delete()
+    return ok()
 
 
 # ---------------------------------------------------------------- 商品

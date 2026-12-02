@@ -14,6 +14,7 @@ urlpatterns = [
     path("auth/profile", api.update_profile),
     path("auth/sms/send", api.sms_send),
     path("auth/login/sms", api.sms_login),
+    path("auth/password/reset", api.password_reset),
 
     # 商品（客户端只读；商户端增删改）
     path("products", api.product_list),

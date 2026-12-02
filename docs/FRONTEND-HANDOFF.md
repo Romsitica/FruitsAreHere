@@ -66,21 +66,24 @@ python -m venv .venv
 
 ---
 
-## 4. 接口总表（33 个）
+## 4. 接口总表（34 个）
 
 前缀统一 `/api`。鉴权列：**公开** = 无需令牌；**登录** = 带令牌；**商户** = 令牌 + 商户角色。
 
-### 4.1 账户（7 个）
+### 4.1 账户（8 个）
 
 | 方法 | 路径 | 鉴权 | 入参 | 返回 |
 |---|---|---|---|---|
 | POST | `/auth/register` | 公开 | `phone, password, nickname?` | `{token, user}` |
-| POST | `/auth/login` | 公开 | `phone, password` | `{token, user}` |
+| POST | `/auth/login` | 公开 | `account` 或 `phone`, `password` | `{token, user}` |
 | POST | `/auth/sms/send` | 公开 | `phone` | `{retryAfter:60, ttl:300, debugCode?}` |
 | POST | `/auth/login/sms` | 公开 | `phone, code` | `{token, user, created}` |
+| POST | `/auth/password/reset` | 公开 | `phone, code, password` | `{ok:true}`（同时踢掉该账号所有旧令牌） |
 | POST | `/auth/logout` | 登录 | — | `{ok:true}` |
 | GET | `/auth/me` | 登录 | — | `{user, balanceLogs[], pointsLogs[]}`（各 20 条） |
 | POST | `/auth/profile` | 登录 | `nickname` | `{user}` |
+
+`/auth/login` 的 `account` 可以是**手机号或用户名**；老前端继续传 `phone` 也兼容。
 
 `user` 字段：`id, phone, nickname, role, isMerchant, balanceCents, points, createdAt, lastLogin`。
 
@@ -91,6 +94,7 @@ python -m venv .venv
 - 限制：验证码 6 位、**5 分钟**有效、**一次性**、输错 **5 次作废**；同一手机号 **60 秒**只能发一次，每小时 5 条；同一 IP 每小时 20 条。超限返回 429，`error` 里是中文提示。
 - 本地/演示：`SMS_MODE=mock` 时验证码**不发短信**，打印在服务端控制台，并且在 `DEBUG=1` 下额外放在响应的 `debugCode` 里，方便联调；上线前把 `SMS_MODE` 换成真实通道（改 `shop/api.py` 的 `_deliver_sms` 一处即可）。
 - 前端要做：发送按钮按 `retryAfter` 倒计时、`ttl` 显示「5 分钟内有效」、6 位数字键盘、失败时直接展示 `error` 文案。
+- **忘记密码**：`/auth/sms/send` 拿码 → `/auth/password/reset` 改密；成功后该账号所有旧 token 立即失效（其它设备会被踢下线），前端需要提示重新登录。
 
 ### 4.2 商品（6 个）
 
