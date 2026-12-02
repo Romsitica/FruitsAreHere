@@ -13,6 +13,9 @@
 const api = FM.createClient({ tokenKey: 'fm_merchant_token' });
 const Auth = api.state;
 
+/* 图片素材地址由 index.html 用 {% static %} 注入，这里只做兜底 */
+const ASSET = window.FM_ASSET || { plaque: '' };
+
 const router = FM.createRouter('/');
 const R = router.state;
 
@@ -20,18 +23,42 @@ const R = router.state;
 const ROUTES = [
   { name: 'overview', re: /^\/$/,         view: 'mc-overview' },
   { name: 'orders',   re: /^\/orders$/,   view: 'mc-orders' },
+  { name: 'store',    re: /^\/store$/,    view: 'mc-store' },
   { name: 'products', re: /^\/products$/, view: 'mc-products' },
   { name: 'members',  re: /^\/members$/,  view: 'mc-members' },
+  { name: 'reports',  re: /^\/reports$/,  view: 'mc-reports' },
   { name: 'more',     re: /^\/more$/,     view: 'mc-more' },
   { name: 'auth',     re: /^\/auth$/,     view: 'mc-auth' },
 ];
 
+/* 底部三个页签：工作台、订单、门店。商品/会员/报表是二级页，
+   从「快捷功能」进，它们的导航栏都带返回按钮。 */
 const TABS = [
-  { path: '/', label: '概览', icon: 'grid' },
-  { path: '/orders', label: '订单', icon: 'receipt' },
-  { path: '/products', label: '商品', icon: 'box' },
-  { path: '/members', label: '会员', icon: 'users' },
-  { path: '/more', label: '更多', icon: 'settings' },
+  { path: '/',       label: '工作台', icon: 'grid' },
+  { path: '/orders', label: '订单',   icon: 'receipt' },
+  { path: '/store',  label: '门店',   icon: 'store' },
+];
+
+/* 门店档案：后端没有「门店设置」接口，先集中在这里维护，
+   将来后端补了字段，只换这一处数据源即可。 */
+const STORE = {
+  brand: '果子来了',
+  name: '果子来了·河北工业大学店',
+  short: '河北工业大学店',
+  slogan: '有你好果子吃',
+  tags: '水果·果切·团购·礼盒',
+  address: '北辰区河工科创园',
+  hours: '08:00-21:00',
+};
+
+/* 快捷功能 / 我的服务：两处共用一份配置，避免文案走样 */
+const SERVICES = [
+  { label: '商品管理', icon: 'box',        path: '/products' },
+  { label: '库存管理', icon: 'layers',     path: '/products' },
+  { label: '订单管理', icon: 'receipt',    path: '/orders' },
+  { label: '会员管理', icon: 'users',      path: '/members' },
+  { label: '数据报表', icon: 'chart',      path: '/reports' },
+  { label: '门店设置', icon: 'store',      path: '/store' },
 ];
 
 function resolve(path) {
@@ -41,9 +68,9 @@ function resolve(path) {
   return { route: ROUTES[0], params: {} };
 }
 
+/* 状态与业务用语对齐门店口径：待制作 / 待取货 / 已完成（后端仍是 pending/confirmed/completed） */
 const ORDER_TABS = [
-  ['pending', '待确认'], ['confirmed', '已确认'], ['completed', '已完成'],
-  ['cancelled', '已取消'], ['all', '全部'],
+  ['pending', '待制作'], ['confirmed', '待取货'], ['completed', '已完成'], ['all', '全部'],
 ];
 
 const STATUS_CLASS = {
@@ -82,6 +109,15 @@ const ICONS = {
   alert: '<path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5M12 17.4v.1"/>',
   trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7v13h12V7"/><path d="M10 11v5M14 11v5"/>',
   edit: '<path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="m14.5 5.5 4 4"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+  'eye-off': '<path d="M4 4l16 16"/><path d="M9.9 5.9A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4"/><path d="M6.2 7.6A16.7 16.7 0 0 0 2.5 12S6 18.5 12 18.5a9.7 9.7 0 0 0 3.4-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  bell2: '<path d="M12 3v2"/><path d="M5 18h14l-2-3v-4a5 5 0 0 0-10 0v4l-2 3Z"/>',
+  gift: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M12 8v12"/><path d="M12 8S10.5 3.5 8 3.5a2.5 2.5 0 0 0 0 5"/><path d="M12 8s1.5-4.5 4-4.5a2.5 2.5 0 0 1 0 5"/>',
+  swap: '<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3.5 12.5 8.5 4.7 8.5-4.7"/><path d="m3.5 16.5 8.5 4.7 8.5-4.7"/>',
+  pin: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>',
+  phone: '<path d="M7 3h3l1.6 4-2 1.4a12 12 0 0 0 5.4 5.4l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 5 5.2 2 2 0 0 1 7 3Z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 
 const McIcon = {
@@ -140,16 +176,38 @@ const McConfirm = {
 
 /* ============================================================ 经营概览 */
 const McOverview = {
-  data() { return { Auth, stats: null, pending: [], loading: true, days: 7 }; },
+  data() {
+    return {
+      Auth, STORE, SERVICES, ASSET,
+      stats: null, loading: true, days: 7, images: {},
+      todayOrders: 0,
+    };
+  },
   computed: {
     trendRows() { return (this.stats && this.stats.revenueTrend) || []; },
     trendMax() { return this.trendRows.reduce((m, d) => Math.max(m, Number(d.salesCents) || 0), 0); },
     trendTotal() { return this.trendRows.reduce((s, d) => s + (Number(d.salesCents) || 0), 0); },
+    /* 今日营收取趋势里今天的那个点；接口没给就先显示 0，不拿累计数冒充今日 */
+    todayRevenue() {
+      const key = this.todayKey();
+      const hit = this.trendRows.find((d) => d.date === key);
+      return hit ? (Number(hit.salesCents) || 0) : 0;
+    },
+    // 热销榜只带名称和销量，配图要从商品列表按 id 关联过来
+    topWithImage() {
+      const list = (this.stats && this.stats.topProducts) || [];
+      return list.map((p) => ({ ...p, image: this.images[p.id] || '' }));
+    },
   },
   created() { this.load(); },
   methods: {
     fmtMoney: FM.fmtMoney,
     go(path) { router.navigate(path); },
+    todayKey() {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    },
     setDays(n) { if (this.days === n) return; this.days = n; this.load(); },
     /* 柱高用 px 而不是百分比：flex 容器里的百分比高度在部分安卓 WebView 会塌成 0 */
     barPx(d) {
@@ -160,12 +218,22 @@ const McOverview = {
     async load() {
       this.loading = true;
       try {
-        const [stats, orders] = await Promise.all([
+        const key = this.todayKey();
+        const [stats, catalog, todayOrders] = await Promise.all([
           api.get('/merchant/stats?days=' + this.days),
-          api.get('/orders?status=pending'),
+          // 商品列表只为给热销榜取配图，失败不影响主流程
+          api.get('/products').catch(() => ({ products: [] })),
+          // 今日订单数：按当天日期筛一次，失败就按 0 显示
+          api.get('/orders?status=all&dateFrom=' + key + '&dateTo=' + key).catch(() => ({ orders: [] })),
         ]);
         this.stats = stats.stats;
-        this.pending = orders.orders.slice(0, 5);
+        this.todayOrders = (todayOrders.orders || []).length;
+        const map = {};
+        (catalog.products || []).forEach((p) => {
+          const cover = (Array.isArray(p.images) && p.images[0]) || p.imageUrl || '';
+          if (cover) map[p.id] = cover;
+        });
+        this.images = map;
       } catch (e) {
         FM.toast(e.message, 'danger');
       } finally { this.loading = false; }
@@ -174,43 +242,62 @@ const McOverview = {
   template: `
   <div>
     <header class="fm-navbar">
-      <div class="fm-navbar-title">经营概览<span class="fm-navbar-sub">{{ Auth.user ? Auth.user.nickname : '' }}</span></div>
+      <div class="fm-navbar-title">工作台<span class="fm-navbar-sub">{{ STORE.short }}</span></div>
       <div class="fm-navbar-actions"><button class="fm-btn fm-btn-sm" @click="load">刷新</button></div>
     </header>
     <div v-if="loading" class="fm-section">
       <div class="fm-skeleton" v-for="n in 4" :key="n"></div>
     </div>
     <template v-else-if="stats">
-      <div class="fm-section">
-        <div class="mc-todo" :class="{ 'is-clear': !stats.pendingCount }">
-          <div class="mc-todo-main">
-            <span class="mc-todo-label">待确认预约</span>
-            <b class="mc-todo-num">{{ stats.pendingCount }}<em>笔</em></b>
-            <p class="mc-todo-desc" v-if="stats.pendingCount">顾客在会员端下单后在这里等你确认，确认后可到店取货</p>
-            <p class="mc-todo-desc" v-else>暂时没有待确认的预约，今天的单都处理完了</p>
-          </div>
-          <button v-if="stats.pendingCount" class="fm-btn fm-btn-sm fm-btn-primary" @click="go('/orders')">去处理</button>
-        </div>
+      <!-- 牌匾：直接用设计稿出图（原图 2172×724），不再用 CSS 拼色块 -->
+      <section class="mc-hero">
+        <img class="mc-hero-img" :src="ASSET.plaque" :alt="STORE.name + ' 门店牌匾'"
+             width="1200" height="400" decoding="async">
+      </section>
+      <p class="mc-hero-meta">
+        <span><mc-icon name="clock"/>{{ STORE.hours }}</span>
+        <span><mc-icon name="pin"/>{{ STORE.address }}</span>
+      </p>
 
-        <div class="mc-metrics">
-          <div class="mc-metric"><span>累计营收</span><b :class="{ 'is-zero': !stats.salesCents }">{{ fmtMoney(stats.salesCents) }}</b></div>
-          <div class="mc-metric"><span>已完成订单</span><b :class="{ 'is-zero': !stats.completedCount }">{{ stats.completedCount }}</b></div>
-          <div class="mc-metric"><span>会员数量</span><b :class="{ 'is-zero': !stats.memberCount }">{{ stats.memberCount }}</b></div>
-          <div class="mc-metric"><span>在售商品</span><b :class="{ 'is-zero': !stats.productOnCount }">{{ stats.productOnCount }}</b></div>
-          <div class="mc-metric"><span>累计发放积分</span><b :class="{ 'is-zero': !stats.pointsIssued }">{{ stats.pointsIssued }}</b></div>
+      <!-- 今日核心数据：横排四项，待制作用红色 -->
+      <div class="mc-tiles mc-tiles--4">
+        <div class="mc-tile">
+          <b :class="{ 'is-zero': !todayRevenue }">{{ fmtMoney(todayRevenue) }}</b>
+          <span>今日营收</span>
+        </div>
+        <div class="mc-tile">
+          <b :class="{ 'is-zero': !todayOrders }">{{ todayOrders }}</b>
+          <span>今日订单</span>
+        </div>
+        <div class="mc-tile">
+          <b :class="stats.pendingCount ? 'is-danger' : 'is-zero'">{{ stats.pendingCount }}</b>
+          <span>待制作</span>
+        </div>
+        <div class="mc-tile">
+          <b :class="{ 'is-zero': !stats.confirmedCount }">{{ stats.confirmedCount }}</b>
+          <span>待取货</span>
         </div>
       </div>
 
-      <div class="fm-block-title" v-if="pending.length">待处理明细</div>
-      <div class="fm-section" v-if="pending.length">
-        <div class="fm-list">
-          <div class="fm-row" v-for="order in pending" :key="order.id">
-            <div class="fm-row-main">
-              <p class="fm-row-title">{{ order.productName }} × {{ order.quantity }}</p>
-              <p class="fm-row-desc">{{ order.memberName }} · {{ order.memberPhone }} · {{ order.pickupTime || '时间不限' }}</p>
-            </div>
-            <div class="fm-row-side"><b class="fm-price-sm">{{ fmtMoney(order.totalCents) }}</b></div>
-          </div>
+      <!-- 订单提醒横幅 -->
+      <div class="mc-alert" v-if="stats.pendingCount">
+        <span class="mc-alert-icon"><mc-icon name="bell"/></span>
+        <p class="mc-alert-text">{{ stats.pendingCount }} 笔订单待制作，请尽快安排鲜果切配与打包</p>
+        <button class="mc-alert-btn" @click="go('/orders')">去处理</button>
+      </div>
+      <div class="mc-alert is-clear" v-else>
+        <span class="mc-alert-icon"><mc-icon name="check"/></span>
+        <p class="mc-alert-text">暂时没有待制作的订单，今天的单都处理完了</p>
+      </div>
+
+      <!-- 快捷功能：两行三列 -->
+      <div class="fm-block-title">快捷功能</div>
+      <div class="fm-section">
+        <div class="mc-services">
+          <button class="mc-svc" v-for="s in SERVICES" :key="s.label" @click="go(s.path)">
+            <span class="mc-svc-icon"><mc-icon :name="s.icon"/></span>
+            <b>{{ s.label }}</b>
+          </button>
         </div>
       </div>
 
@@ -238,18 +325,20 @@ const McOverview = {
         </div>
       </div>
 
-      <div class="fm-block-title">热销商品</div>
-      <div class="fm-section">
-        <div class="fm-list">
-          <div class="fm-row" v-for="item in stats.topProducts" :key="item.id">
-            <div class="fm-row-main">
-              <p class="fm-row-title">{{ item.name }}</p>
-              <p class="fm-row-desc">剩余库存 {{ item.stock }}</p>
-            </div>
-            <div class="fm-row-side"><b>已售 {{ item.sales }}</b></div>
+      <div class="fm-block-title">热销商品<span class="mc-block-note">按销量排序</span></div>
+      <div class="mc-rail" v-if="topWithImage.length" role="list">
+        <article class="mc-rail-card" v-for="(item, i) in topWithImage" :key="item.id" role="listitem">
+          <div class="mc-rail-media">
+            <img v-if="item.image" :src="item.image" :alt="item.name" loading="lazy">
+            <span v-else class="mc-rail-fallback">{{ String(item.name || '果').slice(0, 1) }}</span>
+            <span class="mc-rail-rank" :class="{ 'is-top': i === 0 }">No.{{ i + 1 }}</span>
           </div>
-          <div class="fm-row" v-if="!stats.topProducts.length"><div class="fm-row-main"><p class="fm-row-desc">暂无销售数据</p></div></div>
-        </div>
+          <b class="mc-rail-name">{{ item.name }}</b>
+          <p class="mc-rail-meta">已售 {{ item.sales }} · 余 {{ item.stock }}</p>
+        </article>
+      </div>
+      <div class="fm-section" v-else>
+        <div class="fm-empty"><p>暂无销售数据</p><p>顾客下单并完成取货后，这里会排出销量榜</p></div>
       </div>
     </template>
   </div>`,
@@ -257,7 +346,7 @@ const McOverview = {
 
 /* ============================================================ 预约订单 */
 const McOrders = {
-  data() { return { orders: [], status: 'pending', keyword: '', dateFrom: '', dateTo: '', showDate: false, loading: true, detail: null, tabs: ORDER_TABS, pickMode: false, selected: [], batchBusy: false }; },
+  data() { return { orders: [], status: 'pending', keyword: '', dateFrom: '', dateTo: '', showDate: false, loading: true, detail: null, tabs: ORDER_TABS, pickMode: false, selected: [], batchBusy: false, counts: null }; },
   created() { this.load(); },
   computed: {
     /* 按日期把订单分组：iOS 的列表习惯把同一天的东西收在一起，比一条平铺到底好扫读。
@@ -288,6 +377,16 @@ const McOrders = {
   methods: {
     fmtMoney: FM.fmtMoney,
     statusClass(s) { return STATUS_CLASS[s] || 'is-muted'; },
+    /* 标签上的红点数字：只给三个主状态，其它返回 0 就不显示 */
+    chipCount(s) {
+      if (!this.counts) return 0;
+      const map = {
+        pending: this.counts.pendingCount,
+        confirmed: this.counts.confirmedCount,
+        completed: this.counts.completedCount,
+      };
+      return map[s] || 0;
+    },
     clearDates() { this.dateFrom = ''; this.dateTo = ''; this.load(); },
     async load() {
       this.loading = true;
@@ -297,7 +396,13 @@ const McOrders = {
         /* 日期区间走服务端筛选（后端按 YYYY-MM-DD 解析，含首尾两天） */
         if (this.dateFrom) q.set('dateFrom', this.dateFrom);
         if (this.dateTo) q.set('dateTo', this.dateTo);
-        this.orders = (await api.get('/orders?' + q.toString())).orders;
+        /* 统计只为顶部的状态快捷块取数，失败时不影响订单列表 */
+        const [list, stats] = await Promise.all([
+          api.get('/orders?' + q.toString()),
+          api.get('/merchant/stats?days=7').catch(() => null),
+        ]);
+        this.orders = list.orders;
+        if (stats) this.counts = stats.stats;
       } catch (e) {
         FM.toast(e.message, 'danger');
       } finally { this.loading = false; }
@@ -382,7 +487,7 @@ const McOrders = {
   template: `
   <div>
     <header class="fm-navbar">
-      <div class="fm-navbar-title">预约订单</div>
+      <div class="fm-navbar-title">订单管理</div>
       <div class="fm-navbar-actions">
         <button v-if="!pickMode" :class="['fm-btn', 'fm-btn-sm', (dateFrom || dateTo) ? 'fm-btn-ghost' : '']"
                 @click="showDate = !showDate">筛选</button>
@@ -390,18 +495,38 @@ const McOrders = {
         <button v-else class="fm-btn fm-btn-sm fm-btn-primary" @click="exitPick">退出批量</button>
       </div>
     </header>
+
+    <!-- 状态快捷块：把「现在卡在哪个环节」直接摆在最上面，点一下就是筛选 -->
+    <div class="mc-tiles mc-tiles--3" v-if="counts">
+      <button :class="['mc-tile', 'is-link', status === 'pending' ? 'is-on' : '']" @click="switchStatus('pending')">
+        <b :class="{ 'is-hot': counts.pendingCount > 0 }">{{ counts.pendingCount }}</b>
+        <span>待确认</span>
+      </button>
+      <button :class="['mc-tile', 'is-link', status === 'confirmed' ? 'is-on' : '']" @click="switchStatus('confirmed')">
+        <b>{{ counts.confirmedCount }}</b>
+        <span>已确认</span>
+      </button>
+      <button :class="['mc-tile', 'is-link', status === 'completed' ? 'is-on' : '']" @click="switchStatus('completed')">
+        <b>{{ counts.completedCount }}</b>
+        <span>已完成</span>
+      </button>
+    </div>
+
     <div class="fm-chips">
       <button v-for="item in tabs" :key="item[0]" :class="['fm-chip', status === item[0] ? 'active' : '']"
-              @click="switchStatus(item[0])">{{ item[1] }}</button>
+              @click="switchStatus(item[0])">
+        {{ item[1] }}
+        <span class="mc-chip-badge" v-if="chipCount(item[0])">{{ chipCount(item[0]) }}</span>
+      </button>
     </div>
 
     <div class="mc-batch-bar" v-if="pickMode">
       <button class="fm-btn fm-btn-sm" @click="selectAll">全选</button>
       <span class="mc-batch-count">已选 {{ selected.length }} 笔</span>
       <button class="fm-btn fm-btn-sm fm-btn-primary" :disabled="batchBusy"
-              @click="batch('confirmed', '确认')">{{ batchBusy ? '处理中…' : '批量确认' }}</button>
+              @click="batch('confirmed', '开始制作')">{{ batchBusy ? '处理中…' : '批量开始制作' }}</button>
       <button class="fm-btn fm-btn-sm mc-act" :disabled="batchBusy"
-              @click="batch('completed', '完成')">批量完成</button>
+              @click="batch('completed', '完成取货')">批量完成取货</button>
     </div>
     <form class="fm-section mc-search" @submit.prevent="load">
       <input class="fm-input" v-model.trim="keyword" placeholder="订单号 / 商品 / 手机号">
@@ -438,18 +563,18 @@ const McOrders = {
               <b class="mc-order-no">{{ order.orderNo }}</b>
               <span class="fm-badge" :class="statusClass(order.status)">{{ order.statusText }}</span>
             </div>
+            <p class="mc-order-time">接单 {{ order.createdAt }}</p>
             <p class="mc-order-name">{{ order.productName }}<span class="mc-order-qty">× {{ order.quantity }}</span></p>
             <p class="mc-order-sub">{{ order.memberName }} · {{ order.memberPhone }}</p>
             <p class="mc-order-sub"><span class="mc-order-when">{{ order.pickupTime || '时间不限' }}</span> · {{ order.payMethod === 'balance' ? '余额支付' : '到店支付' }}</p>
             <div class="mc-order-foot">
               <span class="mc-order-price">{{ fmtMoney(order.totalCents) }}</span>
               <span class="mc-order-actions">
+                <!-- 每张卡只留一颗实心按钮：待制作是「开始制作」，待取货是「完成取货」 -->
                 <button v-if="order.status === 'pending'" class="fm-btn fm-btn-sm fm-btn-primary"
-                        @click.stop="change(order, 'confirmed', '确认')">确认</button>
-                <!-- 每张卡只留一颗实心按钮：待确认时是「确认」，已确认时换成「完成」 -->
-                <button v-if="order.status === 'pending' || order.status === 'confirmed'"
-                        :class="['fm-btn', 'fm-btn-sm', order.status === 'confirmed' ? 'fm-btn-primary' : 'mc-act']"
-                        @click.stop="change(order, 'completed', '完成')">完成</button>
+                        @click.stop="change(order, 'confirmed', '开始制作')">开始制作</button>
+                <button v-if="order.status === 'confirmed'" class="fm-btn fm-btn-sm fm-btn-primary"
+                        @click.stop="change(order, 'completed', '完成取货')">完成取货</button>
                 <button v-if="order.status === 'pending' || order.status === 'confirmed'" class="fm-btn fm-btn-sm mc-act is-danger"
                         @click.stop="change(order, 'cancelled', '取消')">取消</button>
               </span>
@@ -502,6 +627,7 @@ const McProducts = {
     },
   },
   methods: {
+    back() { router.navigate('/'); },
     fmtMoney: FM.fmtMoney,
     centsToYuan: FM.centsToYuan,
     yuanToCents: FM.yuanToCents,
@@ -769,6 +895,7 @@ const McProducts = {
   template: `
   <div>
     <header class="fm-navbar">
+      <button class="fm-back" @click="back" aria-label="返回工作台">‹</button>
       <div class="fm-navbar-title">商品管理</div>
       <div class="fm-navbar-actions">
         <button class="fm-btn fm-btn-sm fm-btn-primary" @click="openCreate">+ 新增</button>
@@ -804,33 +931,42 @@ const McProducts = {
           <button class="fm-btn fm-btn-sm fm-btn-primary" @click="openCreate">+ 上架第一款水果</button>
         </template>
       </div>
-      <div v-else class="fm-card mc-goods" v-for="item in products" :key="item.id">
-        <div class="mc-goods-top">
-          <img v-if="item.imageUrl" class="mc-goods-img" :src="item.imageUrl" :alt="item.name"
-               loading="lazy" @error="item.imageUrl = ''">
-          <div v-else class="mc-goods-img mc-goods-img--empty">无图</div>
-          <div class="mc-goods-main">
-            <div class="mc-goods-head">
-              <b>{{ item.name }}</b>
-              <span class="fm-badge" :class="item.status === 'on' ? 'is-ok' : 'is-muted'">
-                {{ item.status === 'on' ? '在售' : '已下架' }}
-              </span>
+      <div v-else class="mc-goods-grid">
+        <article class="mc-pcard" v-for="item in products" :key="item.id">
+          <div class="mc-pcard-media">
+            <img v-if="item.imageUrl" :src="item.imageUrl" :alt="item.name"
+                 loading="lazy" @error="item.imageUrl = ''">
+            <div v-else class="mc-pcard-empty"><mc-icon name="image"/></div>
+            <span class="mc-pcard-state" :class="item.status === 'on' ? 'is-on' : 'is-off'">
+              {{ item.status === 'on' ? '在售' : '已下架' }}
+            </span>
+            <span class="mc-pcard-stock" v-if="Number(item.stock) <= 10"
+                  :class="{ 'is-out': Number(item.stock) <= 0 }">
+              {{ Number(item.stock) <= 0 ? '缺货' : '剩 ' + item.stock }}
+            </span>
+          </div>
+          <div class="mc-pcard-body">
+            <h3 class="mc-pcard-name">{{ item.name }}</h3>
+            <p class="mc-pcard-meta">{{ item.category }}<template v-if="item.unit"> · {{ item.unit }}</template> · 已售 {{ item.sales }}</p>
+            <div class="mc-pcard-price">
+              <b>{{ fmtMoney(item.priceCents) }}</b>
+              <s v-if="item.originPriceCents">{{ fmtMoney(item.originPriceCents) }}</s>
+              <span class="mc-pcard-left" v-if="Number(item.stock) > 10">余 {{ item.stock }}</span>
             </div>
-            <p class="mc-goods-meta">{{ item.category }} · {{ item.unit }} · 已售 {{ item.sales }}</p>
-            <div class="mc-goods-foot">
-              <span class="mc-goods-price">{{ fmtMoney(item.priceCents) }}</span>
-              <span class="fm-origin" v-if="item.originPriceCents">{{ fmtMoney(item.originPriceCents) }}</span>
-              <span class="mc-stock" :class="{ 'is-low': Number(item.stock) > 0 && Number(item.stock) <= 10, 'is-out': Number(item.stock) <= 0 }">
-                {{ Number(item.stock) <= 0 ? '缺货' : (Number(item.stock) <= 10 ? '仅剩 ' + item.stock : '库存 ' + item.stock) }}
-              </span>
+            <div class="mc-pcard-actions">
+              <button class="mc-mini-btn" @click="openEdit(item)" :aria-label="'编辑 ' + item.name">
+                <mc-icon name="edit"/><span>编辑</span>
+              </button>
+              <button class="mc-mini-btn" @click="toggle(item)"
+                      :aria-label="(item.status === 'on' ? '下架 ' : '上架 ') + item.name">
+                <mc-icon :name="item.status === 'on' ? 'eye-off' : 'eye'"/>
+              </button>
+              <button class="mc-mini-btn is-danger" @click="remove(item)" :aria-label="'删除 ' + item.name">
+                <mc-icon name="trash"/>
+              </button>
             </div>
           </div>
-        </div>
-        <div class="mc-goods-actions">
-          <button class="fm-btn fm-btn-sm" @click="openEdit(item)">编辑</button>
-          <button class="fm-btn fm-btn-sm mc-act" @click="toggle(item)">{{ item.status === 'on' ? '下架' : '上架' }}</button>
-          <button class="fm-btn fm-btn-sm mc-act is-danger" @click="remove(item)">删除</button>
-        </div>
+        </article>
       </div>
     </div>
 
@@ -947,8 +1083,14 @@ const McMembers = {
       detail: null, detailData: null,
     };
   },
+  computed: {
+    totalBalance() { return this.members.reduce((s, m) => s + (Number(m.balanceCents) || 0), 0); },
+    totalPoints() { return this.members.reduce((s, m) => s + (Number(m.points) || 0), 0); },
+    totalSpent() { return this.members.reduce((s, m) => s + (Number(m.totalSpentCents) || 0), 0); },
+  },
   created() { this.load(); },
   methods: {
+    back() { router.navigate('/'); },
     fmtMoney: FM.fmtMoney,
     yuanToCents: FM.yuanToCents,
     async load() {
@@ -991,7 +1133,23 @@ const McMembers = {
   },
   template: `
   <div>
-    <header class="fm-navbar"><div class="fm-navbar-title">会员余额</div></header>
+    <header class="fm-navbar"><button class="fm-back" @click="back" aria-label="返回工作台">‹</button><div class="fm-navbar-title">会员余额</div></header>
+
+    <!-- 会员资产总览：把「这家店沉淀了多少会员价值」放到第一屏 -->
+    <section class="mc-walletcard" v-if="!loading && members.length">
+      <div class="mc-walletcard-head">
+        <span class="mc-walletcard-label"><mc-icon name="wallet"/>会员资产</span>
+        <span class="mc-walletcard-count">{{ members.length }} 位会员</span>
+      </div>
+      <div class="mc-walletcard-nums">
+        <div><b>{{ fmtMoney(totalBalance) }}</b><span>储值余额</span></div>
+        <span class="mc-walletcard-divider" aria-hidden="true"></span>
+        <div><b>{{ totalPoints }}</b><span>积分总额</span></div>
+        <span class="mc-walletcard-divider" aria-hidden="true"></span>
+        <div><b>{{ fmtMoney(totalSpent) }}</b><span>累计消费</span></div>
+      </div>
+    </section>
+
     <form class="fm-section mc-search" @submit.prevent="load">
       <input class="fm-input" v-model.trim="keyword" placeholder="手机号 / 昵称">
       <button class="fm-btn" type="submit">搜索</button>
@@ -1095,6 +1253,7 @@ const McMore = {
   data() { return { tab: 'notice', notices: [], prizes: [], redemptions: [], loading: true, noticeForm: null, noticeMode: 'create', noticeSaving: false, prizeForm: null, prizeMode: 'create', prizeSaving: false }; },
   created() { this.load(); },
   methods: {
+    back() { router.navigate('/'); },
     async load() {
       this.loading = true;
       try {
@@ -1256,15 +1415,28 @@ const McMore = {
   },
   template: `
   <div>
-    <header class="fm-navbar"><div class="fm-navbar-title">更多</div></header>
+    <header class="fm-navbar"><button class="fm-back" @click="back" aria-label="返回工作台">‹</button><div class="fm-navbar-title">更多</div></header>
     <div class="fm-section mc-segwrap">
-      <div class="fm-seg" role="tablist" aria-label="内容分类">
-        <button :class="['fm-seg-btn', tab === 'notice' ? 'is-on' : '']" role="tab"
-                :aria-selected="tab === 'notice'" @click="tab = 'notice'">公告 {{ notices.length }}</button>
-        <button :class="['fm-seg-btn', tab === 'prize' ? 'is-on' : '']" role="tab"
-                :aria-selected="tab === 'prize'" @click="tab = 'prize'">奖品 {{ prizes.length }}</button>
-        <button :class="['fm-seg-btn', tab === 'exchange' ? 'is-on' : '']" role="tab"
-                :aria-selected="tab === 'exchange'" @click="tab = 'exchange'">兑换 {{ redemptions.length }}</button>
+      <!-- 用圆形图标入口代替纯文字分段：一屏看清三类内容各有几条 -->
+      <div class="mc-services" role="tablist" aria-label="内容分类">
+        <button :class="['mc-svc', tab === 'notice' ? 'is-on' : '']" role="tab"
+                :aria-selected="tab === 'notice'" @click="tab = 'notice'">
+          <span class="mc-svc-icon"><mc-icon name="bell"/></span>
+          <b>公告</b>
+          <span class="mc-svc-count">{{ notices.length }}</span>
+        </button>
+        <button :class="['mc-svc', tab === 'prize' ? 'is-on' : '']" role="tab"
+                :aria-selected="tab === 'prize'" @click="tab = 'prize'">
+          <span class="mc-svc-icon"><mc-icon name="gift"/></span>
+          <b>奖品</b>
+          <span class="mc-svc-count">{{ prizes.length }}</span>
+        </button>
+        <button :class="['mc-svc', tab === 'exchange' ? 'is-on' : '']" role="tab"
+                :aria-selected="tab === 'exchange'" @click="tab = 'exchange'">
+          <span class="mc-svc-icon"><mc-icon name="swap"/></span>
+          <b>兑换</b>
+          <span class="mc-svc-count">{{ redemptions.length }}</span>
+        </button>
       </div>
     </div>
     <div class="fm-section">
@@ -1406,6 +1578,184 @@ const McMore = {
 };
 
 /* ============================================================ 登录 */
+/* 「我的服务」入口：和快捷功能同一套图标语言，但顺序按门店管理页排 */
+const STORE_SERVICES = [
+  { label: '商品管理', icon: 'box',      path: '/products' },
+  { label: '库存管理', icon: 'layers',   path: '/products' },
+  { label: '会员管理', icon: 'users',    path: '/members' },
+  { label: '数据报表', icon: 'chart',    path: '/reports' },
+  { label: '门店地址', icon: 'pin',      path: '/store' },
+  { label: '设置',     icon: 'settings', path: '/more' },
+];
+
+/* ============================================================ 门店管理 */
+const McStore = {
+  data() { return { Auth, STORE, STORE_SERVICES, loading: true, stats: null }; },
+  computed: {
+    shorts() {
+      const s = this.stats || {};
+      return [
+        { label: '待制作', icon: 'receipt', n: s.pendingCount || 0, hot: true },
+        { label: '待取货', icon: 'box',     n: s.confirmedCount || 0 },
+        { label: '已完成', icon: 'check',   n: s.completedCount || 0 },
+        { label: '我的订单', icon: 'chart', n: -1 },
+      ];
+    },
+  },
+  created() { this.load(); },
+  methods: {
+    go(path) { router.navigate(path); },
+    async load() {
+      try {
+        const res = await api.get('/merchant/stats?days=7');
+        this.stats = res.stats;
+      } catch (e) { /* 统计拿不到不影响门店资料展示 */ }
+      finally { this.loading = false; }
+    },
+    /* 后端没有门店设置接口，按钮不装死：点了就说清楚为什么改不了 */
+    editTip() {
+      FM.toast('门店资料暂不支持在线修改，需联系管理员在后台变更', 'info');
+    },
+  },
+  template: `
+  <div>
+    <header class="fm-navbar">
+      <div class="fm-navbar-title">门店管理</div>
+    </header>
+
+    <section class="mc-storecard">
+      <span class="mc-storecard-logo"><mc-icon name="store"/></span>
+      <div class="mc-storecard-main">
+        <b class="mc-storecard-name">{{ STORE.name }}</b>
+        <p class="mc-storecard-line"><mc-icon name="pin"/><span>{{ STORE.address }}</span></p>
+        <p class="mc-storecard-line"><mc-icon name="phone"/><span>{{ Auth.user ? Auth.user.phone : '—' }}</span></p>
+        <p class="mc-storecard-line"><mc-icon name="clock"/><span>营业 {{ STORE.hours }}</span></p>
+      </div>
+      <button class="mc-storecard-edit" @click="editTip">编辑</button>
+    </section>
+
+    <!-- 订单状态快捷入口：只做跳转，不在这里改状态 -->
+    <div class="mc-shortcuts">
+      <button class="mc-shortcut" v-for="s in shorts" :key="s.label" @click="go('/orders')">
+        <span class="mc-shortcut-icon"><mc-icon :name="s.icon"/></span>
+        <b>{{ s.label }}</b>
+        <i v-if="s.n > 0" :class="['mc-shortcut-num', s.hot ? 'is-hot' : '']">{{ s.n }}</i>
+      </button>
+    </div>
+
+    <div class="fm-block-title">我的服务</div>
+    <div class="fm-section">
+      <div class="mc-services">
+        <button class="mc-svc" v-for="s in STORE_SERVICES" :key="s.label" @click="go(s.path)">
+          <span class="mc-svc-icon"><mc-icon :name="s.icon"/></span>
+          <b>{{ s.label }}</b>
+        </button>
+      </div>
+    </div>
+
+    <p class="mc-hint mc-store-tip">{{ STORE.brand }} · {{ STORE.slogan }} · {{ STORE.tags }}</p>
+  </div>`,
+};
+
+/* ============================================================ 数据报表 */
+const McReports = {
+  data() { return { loading: true, stats: null, days: 7 }; },
+  computed: {
+    rows() { return (this.stats && this.stats.revenueTrend) || []; },
+    max() { return this.rows.reduce((m, d) => Math.max(m, Number(d.salesCents) || 0), 0); },
+    total() { return this.rows.reduce((s, d) => s + (Number(d.salesCents) || 0), 0); },
+    top() { return (this.stats && this.stats.topProducts) || []; },
+  },
+  created() { this.load(); },
+  methods: {
+    back() { router.navigate('/'); },
+    fmtMoney: FM.fmtMoney,
+    setDays(n) { if (this.days === n) return; this.days = n; this.load(); },
+    barPx(d) {
+      const v = Number(d.salesCents) || 0;
+      if (!v) return '2px';
+      return Math.max(4, Math.round(v / (this.max || 1) * 84)) + 'px';
+    },
+    async load() {
+      this.loading = true;
+      try {
+        const res = await api.get('/merchant/stats?days=' + this.days);
+        this.stats = res.stats;
+      } catch (e) { FM.toast(e.message, 'danger'); }
+      finally { this.loading = false; }
+    },
+  },
+  template: `
+  <div>
+    <header class="fm-navbar">
+      <button class="fm-back" @click="back" aria-label="返回工作台">‹</button>
+      <div class="fm-navbar-title">数据报表</div>
+    </header>
+
+    <div v-if="loading" class="fm-section">
+      <div class="fm-skeleton" v-for="n in 3" :key="n"></div>
+    </div>
+    <template v-else-if="stats">
+      <div class="mc-tiles">
+        <div class="mc-tile">
+          <b :class="{ 'is-zero': !stats.salesCents }">{{ fmtMoney(stats.salesCents) }}</b>
+          <span>累计营收</span>
+        </div>
+        <div class="mc-tile">
+          <b :class="{ 'is-zero': !stats.completedCount }">{{ stats.completedCount }}</b>
+          <span>已完成订单</span>
+        </div>
+        <div class="mc-tile">
+          <b :class="{ 'is-zero': !stats.memberCount }">{{ stats.memberCount }}</b>
+          <span>会员数量</span>
+        </div>
+        <div class="mc-tile">
+          <b :class="{ 'is-zero': !stats.pointsIssued }">{{ stats.pointsIssued }}</b>
+          <span>累计发放积分</span>
+        </div>
+      </div>
+
+      <div class="fm-block-title">营收趋势
+        <span class="mc-seg">
+          <button :class="['mc-seg-btn', days === 7 ? 'is-on' : '']" @click="setDays(7)">7 天</button>
+          <button :class="['mc-seg-btn', days === 30 ? 'is-on' : '']" @click="setDays(30)">30 天</button>
+        </span>
+      </div>
+      <div class="fm-section">
+        <div class="fm-card">
+          <div class="mc-trend" :class="{ 'mc-trend--dense': days === 30 }"
+               role="img" :aria-label="days + ' 天营收趋势，合计 ' + fmtMoney(total)">
+            <div class="mc-trend-col" v-for="(d, i) in rows" :key="d.date">
+              <span class="mc-trend-track">
+                <span class="mc-trend-bar" :style="{ height: barPx(d) }"></span>
+              </span>
+              <span class="mc-trend-x">{{ days === 30 && i % 5 !== 0 ? '' : d.date.slice(5) }}</span>
+            </div>
+          </div>
+          <p class="mc-hint">
+            {{ days }} 天合计 {{ fmtMoney(total) }}
+            <span v-if="!total">· 这段时间还没有已完成订单，订单完成后才计入营收</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="fm-block-title">热销商品<span class="mc-block-note">按销量排序</span></div>
+      <div class="fm-section">
+        <div class="fm-list" v-if="top.length">
+          <div class="fm-row" v-for="(p, i) in top" :key="p.id">
+            <div class="fm-row-main">
+              <p class="fm-row-title">{{ i + 1 }}. {{ p.name }}</p>
+              <p class="fm-row-desc">销量 {{ p.soldCount || 0 }} 份</p>
+            </div>
+            <div class="fm-row-side"><b class="fm-price-sm">{{ fmtMoney(p.priceCents) }}</b></div>
+          </div>
+        </div>
+        <p class="mc-hint" v-else>还没有销售记录</p>
+      </div>
+    </template>
+  </div>`,
+};
+
 const McAuth = {
   data() { return { form: { phone: '', password: '' }, submitting: false }; },
   methods: {
@@ -1521,6 +1871,8 @@ const App = {
   app.component('mc-products', McProducts);
   app.component('mc-members', McMembers);
   app.component('mc-more', McMore);
+  app.component('mc-store', McStore);
+  app.component('mc-reports', McReports);
   app.component('mc-auth', McAuth);
   app.mount('#app');
 })();
