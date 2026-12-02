@@ -27,11 +27,11 @@ const ROUTES = [
 ];
 
 const TABS = [
-  { path: '/', label: '概览', icon: '\u{1F4CA}' },
-  { path: '/orders', label: '订单', icon: '\u{1F9FE}' },
-  { path: '/products', label: '商品', icon: '\u{1F34E}' },
-  { path: '/members', label: '会员', icon: '\u{1F465}' },
-  { path: '/more', label: '更多', icon: '\u{2699}\u{FE0F}' },
+  { path: '/', label: '概览', icon: 'grid' },
+  { path: '/orders', label: '订单', icon: 'receipt' },
+  { path: '/products', label: '商品', icon: 'box' },
+  { path: '/members', label: '会员', icon: 'users' },
+  { path: '/more', label: '更多', icon: 'settings' },
 ];
 
 function resolve(path) {
@@ -52,6 +52,91 @@ const STATUS_CLASS = {
 
 /* 后端 shop/api.py 的 MAX_PRODUCT_IMAGES，超出会直接 400，这里用来提前拦住 */
 const MAX_IMAGES = 6;
+
+/* ============================================================ 通用内联图标
+ * 客户端 0.4.2 把标签栏的 emoji 换成了内联 SVG，商户端同步这一套。
+ * emoji 的问题不是丑，是每台设备画出来的风格都不一样（安卓是彩色扁平、
+ * Windows 是另一套），同一张界面在别人手机上会变成另一个样子。
+ * ==========================================================================*/
+const ICONS = {
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  box: '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+  users: '<circle cx="9" cy="8" r="3.4"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5.5a3.4 3.4 0 0 1 0 6.6"/><path d="M18 20a6 6 0 0 0-2-4.5"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  'chevron-right': '<path d="m9 6 6 6-6 6"/>',
+  'arrow-left': '<path d="M15 6 9 12l6 6"/>',
+  leaf: '<path d="M5 20C5 11 11 5 20 4c-1 9-7 15-15 16Z"/><path d="M5 20c3-4 6-7 11-10"/>',
+  cart: '<circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/><path d="M3 5h2l2.2 10h10.5l2-7H6.5"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M15 12.5h6"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  chart: '<path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m5 18 5-5 4 4 2.5-2.5L21 18"/>',
+  store: '<path d="M4 9 5.5 4h13L20 9"/><path d="M4 9a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 6 0"/><path d="M5 11v9h14v-9"/>',
+  bell: '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+  alert: '<path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5M12 17.4v.1"/>',
+  trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7v13h12V7"/><path d="M10 11v5M14 11v5"/>',
+  edit: '<path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="m14.5 5.5 4 4"/>',
+};
+
+const McIcon = {
+  props: { name: String },
+  computed: { body() { return ICONS[this.name] || ICONS.leaf; } },
+  template: `<span class="mc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" v-html="body"></svg></span>`,
+};
+
+/* ============================================================ 确认弹层
+ * 同步客户端 0.4.2 的做法：不再用 window.confirm（浏览器原生弹框，样式不可控、
+ * 在手机上还会把页面顶歪），改成底部弹层，和项目里其它弹层（商品表单）同一套语言。
+ * 用法：if (!(await askConfirm({ title, body, okText, danger }))) return;
+ * ==========================================================================*/
+const ConfirmState = Vue.reactive({
+  open: false, title: '', body: '', okText: '确认', cancelText: '取消', danger: false, resolve: null,
+});
+
+function askConfirm(opts) {
+  const o = opts || {};
+  return new Promise((resolve) => {
+    ConfirmState.title = o.title || '请确认';
+    ConfirmState.body = o.body || '';
+    ConfirmState.okText = o.okText || '确认';
+    ConfirmState.cancelText = o.cancelText || '取消';
+    ConfirmState.danger = !!o.danger;
+    ConfirmState.resolve = resolve;
+    ConfirmState.open = true;
+  });
+}
+
+function settleConfirm(value) {
+  const resolve = ConfirmState.resolve;
+  ConfirmState.open = false;
+  ConfirmState.resolve = null;
+  if (resolve) resolve(value);
+}
+
+const McConfirm = {
+  data() { return { state: ConfirmState }; },
+  methods: { settle: settleConfirm },
+  template: `
+  <div v-if="state.open">
+    <div class="fm-mask" @click="settle(false)"></div>
+    <section class="fm-sheet" role="dialog" aria-modal="true" aria-labelledby="mc-confirm-title">
+      <div class="mc-sheet-handle"></div>
+      <h2 class="fm-sheet-title" id="mc-confirm-title">{{ state.title }}</h2>
+      <p class="mc-confirm-body" v-if="state.body">{{ state.body }}</p>
+      <div class="fm-sheet-foot">
+        <button class="fm-btn" @click="settle(false)">{{ state.cancelText }}</button>
+        <button :class="['fm-btn', state.danger ? 'fm-btn-danger' : 'fm-btn-primary']"
+                @click="settle(true)">{{ state.okText }}</button>
+      </div>
+    </section>
+  </div>`,
+};
 
 /* ============================================================ 经营概览 */
 const McOverview = {
@@ -218,7 +303,11 @@ const McOrders = {
       } finally { this.loading = false; }
     },
     async change(order, status, label) {
-      if (!window.confirm('将订单 ' + order.orderNo + ' 标记为「' + label + '」？')) return;
+      if (!(await askConfirm({
+        title: '修改订单状态',
+        body: '将订单 ' + order.orderNo + ' 标记为「' + label + '」？',
+        okText: label,
+      }))) return;
       try {
         await api.post('/merchant/orders/' + order.id + '/status', { status });
         FM.toast('已' + label);
@@ -261,7 +350,11 @@ const McOrders = {
         FM.toast('选中的订单当前状态不能「' + label + '」', 'danger');
         return;
       }
-      if (!window.confirm('将选中的 ' + picked.length + ' 笔订单批量' + label + '？')) return;
+      if (!(await askConfirm({
+      title: '批量' + label,
+      body: '将选中的 ' + picked.length + ' 笔订单批量' + label + '？',
+      okText: '批量' + label,
+    }))) return;
 
       this.batchBusy = true;
       let done = 0;
@@ -660,7 +753,12 @@ const McProducts = {
       const extra = sold > 0
         ? '\n\n该商品已有 ' + sold + ' 笔销售记录。删除后历史订单仍在，但看不到商品信息了，建议改为「下架」。'
         : '';
-      if (!window.confirm('确定删除「' + product.name + '」？\n此操作不可恢复。' + extra)) return;
+      if (!(await askConfirm({
+      title: '删除商品',
+      body: '确定删除「' + product.name + '」？此操作不可恢复。' + extra,
+      okText: '删除',
+      danger: true,
+    }))) return;
       try {
         await api.del('/merchant/products/' + product.id + '/delete');
         FM.toast('商品已删除');
@@ -1013,7 +1111,11 @@ const McMore = {
       } finally { this.loading = false; }
     },
     async issue(item) {
-      if (!window.confirm('确认已向 ' + item.memberName + ' 发放「' + item.prizeName + '」？')) return;
+      if (!(await askConfirm({
+      title: '确认发放',
+      body: '确认已向 ' + item.memberName + ' 发放「' + item.prizeName + '」？',
+      okText: '已发放',
+    }))) return;
       try {
         await api.post('/redemptions/' + item.id + '/status', { status: 'done' });
         FM.toast('已发放');
@@ -1023,8 +1125,13 @@ const McMore = {
 
     /** 兑换「取消」：后端会在事务里退还积分并归还奖品库存 */
     async cancelRedemption(item) {
-      if (!window.confirm('取消「' + item.prizeName + '」的兑换？\n'
-        + item.costPoints + ' 积分会退还给 ' + item.memberName + '，奖品库存 +1。')) return;
+      if (!(await askConfirm({
+        title: '取消兑换',
+        body: '取消「' + item.prizeName + '」的兑换？' + item.costPoints
+          + ' 积分会退还给 ' + item.memberName + '，奖品库存 +1。',
+        okText: '取消并退积分',
+        danger: true,
+      }))) return;
       try {
         await api.post('/redemptions/' + item.id + '/status', { status: 'cancelled' });
         FM.toast('已取消并退还积分');
@@ -1064,7 +1171,12 @@ const McMore = {
       } finally { this.noticeSaving = false; }
     },
     async removeNotice(item) {
-      if (!window.confirm('删除公告「' + item.title + '」？')) return;
+      if (!(await askConfirm({
+        title: '删除公告',
+        body: '删除公告「' + item.title + '」？',
+        okText: '删除',
+        danger: true,
+      }))) return;
       try {
         await api.del('/merchant/announcements/' + item.id + '/delete');
         FM.toast('公告已删除');
@@ -1123,7 +1235,12 @@ const McMore = {
       } catch (e) { FM.toast(e.message, 'danger'); }
     },
     async removePrize(p) {
-      if (!window.confirm('删除奖品「' + p.name + '」？\n已有的兑换记录不会消失。')) return;
+      if (!(await askConfirm({
+        title: '删除奖品',
+        body: '删除奖品「' + p.name + '」？已有的兑换记录不会消失。',
+        okText: '删除',
+        danger: true,
+      }))) return;
       try {
         await api.del('/merchant/prizes/' + p.id + '/delete');
         FM.toast('奖品已删除');
@@ -1347,36 +1464,58 @@ const App = {
     router.onStart((r) => { this.resolved = resolve(r.path); this.loadBadge(); });
     this.loadBadge();
   },
+  // 同步客户端的做法：标签角标不再只在切页时刷新，而是每 30 秒 + 回到前台时刷一次。
+  // 店主常常把后台挂在平板上不动，旧逻辑下角标会一直停在进店时的那个数。
+  mounted() {
+    this.timer = setInterval(this.loadBadge, 30000);
+    this.visibilityHandler = () => { if (!document.hidden) this.loadBadge(); };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+  },
+  beforeUnmount() {
+    clearInterval(this.timer);
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+  },
   methods: {
     go(path) { router.navigate(path); },
-    // 「订单」标签上的待确认角标（复用共享层的 .fm-tab-badge）。
+    // 「订单」标签上的待确认角标。
     // 它只是提示，失败就静默忽略，不弹错误打扰店主。
     async loadBadge() {
-      if (!Auth.user || !Auth.user.isMerchant) return;
+      if (!Auth.user || !Auth.user.isMerchant || document.hidden) return;
+      if (this.badgeLoading) return;
+      this.badgeLoading = true;
       try {
         const res = await api.get('/merchant/stats');
         this.pendingCount = (res.stats && res.stats.pendingCount) || 0;
       } catch (e) { /* 静默 */ }
+      finally { this.badgeLoading = false; }
     },
   },
   template: `
-  <div class="fm-app">
+  <div class="fm-app mc-app">
     <div class="fm-body">
       <component :is="view" :key="R.path"></component>
     </div>
-    <nav class="fm-tabbar" v-if="showTab">
+    <nav class="fm-tabbar mc-tabbar" v-if="showTab" aria-label="主导航">
       <button v-for="tab in tabs" :key="tab.path"
-              :class="['fm-tab', activeTab === tab.path ? 'active' : '']" @click="go(tab.path)">
-        <span class="fm-tab-dot">{{ tab.icon }}</span>{{ tab.label }}
-        <span class="fm-tab-badge" v-if="tab.path === '/orders' && pendingCount > 0">{{ pendingCount > 99 ? '99+' : pendingCount }}</span>
+              :class="['fm-tab', activeTab === tab.path ? 'active' : '']"
+              :aria-current="activeTab === tab.path ? 'page' : undefined"
+              @click="go(tab.path)">
+        <span class="mc-tab-icon">
+          <mc-icon :name="tab.icon"/>
+          <span class="mc-tab-badge" v-if="tab.path === '/orders' && pendingCount > 0">{{ pendingCount > 99 ? '99+' : pendingCount }}</span>
+        </span>
+        <span>{{ tab.label }}</span>
       </button>
     </nav>
+    <mc-confirm/>
   </div>`,
 };
 
 (async function main() {
   await api.loadMe();
   const app = Vue.createApp(App);
+  app.component('mc-icon', McIcon);
+  app.component('mc-confirm', McConfirm);
   app.component('mc-overview', McOverview);
   app.component('mc-orders', McOrders);
   app.component('mc-products', McProducts);
