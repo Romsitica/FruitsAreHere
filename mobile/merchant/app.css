@@ -1,1353 +1,907 @@
 /* ============================================================================
- * 商户端 APP 个性化样式（组员：商户端前端）
- * 通用外壳样式在 mobile/shared/theme.css 里，不在本文件重复定义。
+ * 果子来了 · 商户端 APP 专属样式（与客户端 1:1 同源视觉体系）
+ * 归属目录：mobile/merchant/**  （不修改冻结共享层 mobile/shared/theme.css）
  * 命名前缀：mc- (merchant)
- *
- * 例外：本文件末尾有一整段「商户端视觉覆盖」，用重定义 :root 变量 + 少量类覆盖
- * 的方式给商户端换肤（那一段不修改 theme.css 本身，客户端完全不受影响）。
- * 详见文件末尾的说明。
  * ==========================================================================*/
 
-/* 搜索行 */
-.mc-search { display: flex; gap: var(--sp-8); }
-
-/* 订单卡片 */
-.mc-order-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
-/* 订单号是「核对用」的辅助信息，不是内容主体：降到最小号 + 弱色，
-   让商品名（15px）成为卡片里第一眼看到的东西（见 10.3） */
-.mc-order-head b {
-  font-size: var(--fs-2xs); font-weight: 600; color: var(--c-sub); letter-spacing: .02em;
-  font-family: ui-monospace, Consolas, monospace;
-}
-.mc-order-foot {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: var(--sp-12); margin-top: var(--sp-12); padding-top: var(--sp-12);
-  border-top: 1px dashed var(--c-line);
-}
-.mc-order-actions { display: flex; gap: var(--sp-4); align-items: center; }
-
-/* 商品卡片 */
-.mc-goods { display: flex; gap: var(--sp-12); }
-.mc-goods-img { width: 84px; height: 84px; border-radius: var(--r-sm); object-fit: cover; flex: none; background: #eef2ee; }
-.mc-goods-main { flex: 1; min-width: 0; }
-.mc-goods-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
-.mc-goods-head b { font-size: var(--fs-sm); }
-.mc-goods-foot { display: flex; align-items: baseline; gap: var(--sp-8); margin: var(--sp-4) 0 var(--sp-8); }
-.mc-goods-actions { display: flex; gap: var(--sp-4); justify-content: flex-end; }
-
-/* 会员卡片 */
-.mc-member-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-12); }
-.mc-member-head b { font-size: var(--fs-sm); }
-.mc-member-money { text-align: right; display: flex; flex-direction: column; }
-.mc-member-actions { display: flex; gap: var(--sp-4); margin-top: var(--sp-12); padding-top: var(--sp-12); border-top: 1px dashed var(--c-line); justify-content: flex-end; }
-
-/* 兑换发放 */
-.mc-exchange-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
-.mc-exchange-head b { font-size: var(--fs-sm); }
-
-/* 金额与正负 */
-.mc-amount { font-size: var(--fs-lg); font-weight: 800; }
-.mc-up { color: var(--c-leaf); font-weight: 700; }
-.mc-down { color: var(--c-danger-ink); font-weight: 700; }
-
-/* ---------------------------------------------------------------- 商品表单（新增 / 编辑共用） */
-.mc-req { color: var(--c-danger-ink); font-style: normal; margin-left: 2px; }
-.mc-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-12); }
-.mc-form-row .fm-field { margin-bottom: var(--sp-16); }
-.mc-form-error { margin: var(--sp-4) 0 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--c-danger-ink); }
-.mc-hint { margin: var(--sp-4) 0 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--c-sub); }
-
-/* 主图选择区 */
-.mc-picker {
-  display: flex; align-items: center; gap: var(--sp-12);
-  padding: var(--sp-12); border: 1px dashed var(--c-line);
-  border-radius: var(--r-sm); background: #fafcfa;
-}
-.mc-picker-img { width: 84px; height: 84px; border-radius: var(--r-sm); object-fit: cover; flex: none; background: #eef2ee; }
-.mc-picker-empty {
-  width: 84px; height: 84px; border-radius: var(--r-sm); background: #eef2ee; flex: none;
-  display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-xs); color: var(--c-sub); text-align: center;
-}
-.mc-picker-btns { display: flex; flex-direction: column; gap: var(--sp-8); }
-.mc-picker-btns .fm-btn { white-space: nowrap; }
-.mc-picker-url { margin-top: var(--sp-8); }
-
-/* 真正的 file input 藏起来，由外层 label 当按钮点 */
-.mc-file { display: none; }
-
-/* 弹层底部按钮吸底：字段一多，“保存”也不会被滚出屏幕 */
-.mc-sheet-foot {
-  position: sticky; bottom: 0; z-index: 2;
-  background: var(--c-card);
-  padding-top: var(--sp-12);
-  margin-top: var(--sp-16);
-  box-shadow: 0 -10px 14px -10px rgba(20, 40, 30, .18);
-}
-
-/* ============================================================================
- * 商户端视觉覆盖  —— 只在 /m/merchant/ 生效，客户端（mobile/customer）不受影响
- * ----------------------------------------------------------------------------
- * 做法：theme.css 是冻结的共享层，但它把所有颜色都写成 :root 里的 CSS 变量。
- *      本文件在它之后加载，同优先级下「后加载者胜」，所以在下面重定义 :root
- *      就等于给商户端换肤 —— 这正合 theme.css 开头那句
- *      「各自 APP 只需在 app.css 里做少量个性化覆盖」。
- *
- * 商户端 = 经营后台，主色取叶绿（呼应 index.html 里声明的 theme-color: #2f9e5f），
- * 与客户端的果橙区分开；橙色降级为「待我处理」的强调色，只出现在待确认订单上。
- *
- * ⚠ 下面第 2、3 节覆盖了几个 fm-* 共享类，和 theme.css 存在耦合。
- *   共享层若改动，按本节注释即可整段删除，不会影响其他功能。
- * ==========================================================================*/
-
-/* ---------------------------------------------------------------- 1. 设计令牌 */
 :root {
-  --c-brand:      #2f9e5f;   /* 主色：果橙 → 叶绿 */
-  --c-brand-dark: #237a49;
-  --c-brand-soft: #eaf7ef;
-  --c-sub:        #5c6a62;   /* 小字对比度 4.4:1 → 5.6:1 */
-  --c-line:       #e4e9e5;
-  --c-warn:       #e8791f;   /* 橙降级为「待我处理」强调色 */
-  --c-warn-soft:  #fff3e6;
-  --shell-max:    560px;     /* 后台内容多，电脑上宽一点更好用 */
-  /* 形状一致性：全套圆角只有这几档，不要再临时造第四个值
-     控件 8px(--r-sm) · 卡片 12px(--r-md) · 弹层 16px(--r-lg) · 手机框 22px */
-  --mc-r-frame:   22px;
+  --c-brand: #1f6f43;
+  --c-brand-dark: #155231;
+  --c-brand-soft: #eaf5ee;
+  --c-leaf: #2a8552;
+  --c-leaf-soft: #e9f6ee;
+  --c-ink: #1e2420;
+  --c-sub: #747f78;
+  --c-line: #eceee9;
+  --c-bg: #f6f6f2;
+  --c-card: #ffffff;
+  --c-warn: #d97719;
+  --c-warn-soft: #fff4e5;
+  --c-info: #2e67c9;
+  --c-info-soft: #ebf2ff;
+  --c-danger: #cf432a;
+  --c-danger-soft: #fff1ee;
 
-  /* 文字/填充专用的加深色（实测值见下面 8.4 的注释）：
-     品牌绿 #2f9e5f 当「文字」用时对白底只有 3.40:1，达不到 WCAG AA 的 4.5:1，
-     所以品牌色本身不动（它仍是身份色：边框、柔底、装饰、指标卡色条），
-     凡是「当文字」或「当填充底配白字」的场景一律改用下面这两个加深版。 */
-  --c-brand-ink:  #237a49;   /* 对白底 5.31:1 ✓ */
-  --c-warn-ink:   #a85a0d;   /* 对白底 5.08:1 ✓ */
-  --c-info-ink:   #2f5cb0;   /* 对 #eaf1ff 5.65:1 ✓ */
-  --c-muted-ink:  #5a6d63;   /* 对 #f0f2f0 4.91:1 ✓ */
-
-  /* 字号阶梯：全站只有这 5 档，不要再临时造 12.5 / 13.5 这类半像素值。
-     2xs 辅助（订单号、时间戳、说明）
-     xs  次要正文、按钮、标签
-     sm  正文、卡片标题
-     md  区块强调（预留）
-     lg  指标数字、金额 */
-  --fs-2xs: 11px;
-  --fs-xs:  13px;
-  --fs-sm:  15px;
-  --fs-md:  17px;
-  --fs-lg:  21px;
-
-  /* 间距节奏：卡片内元素只用这两档，避免 4/8/12 混着来 */
-  --mc-gap-tight: var(--sp-4);
-  --mc-gap:       var(--sp-8);
+  --mc-green-deep: #184e31;
+  --mc-green-mid: #236f45;
+  --mc-green-light: #e7f4ec;
+  --mc-cream: #fcfaf5;
+  --mc-shadow-sm: 0 2px 10px rgba(22, 46, 31, .05);
+  --mc-shadow-md: 0 6px 20px rgba(22, 46, 31, .08);
+  --shell-max: 440px;
+  --nav-h: 50px;
+  --tab-h: 58px;
 }
 
-/* ---------------------------------------------------------------- 2. 硬编码色 */
-/* theme.css 里这两处颜色是写死的，改令牌改不掉：不覆盖就会变成「绿底橙渐变」 */
-.fm-btn-primary {
-  background: linear-gradient(135deg, var(--c-brand), #4fb673);
-  box-shadow: 0 4px 12px rgba(47, 158, 95, .26);
+body.mc-theme {
+  background: #e9ede8;
+  color: var(--c-ink);
 }
 
-/* ---------------------------------------------------------------- 3. 外壳细节 */
-.fm-app { box-shadow: 0 0 0 1px rgba(28, 45, 34, .06), 0 10px 30px rgba(28, 45, 34, .06); }
-.fm-navbar { box-shadow: 0 1px 0 rgba(28, 45, 34, .04); }
-.fm-card, .fm-list, .fm-stat, .fm-wallet-item, .fm-picker { box-shadow: 0 1px 2px rgba(28, 45, 34, .05); }
-
-/* 手机上 32px 的小按钮手指容易点错，商户端统一提到 36px */
-.fm-btn-sm { height: 36px; }
-
-/* 金额/数字用等宽数字，列表右边缘才不会参差不齐 */
-.fm-stat b, .fm-price, .fm-price-sm, .fm-wallet-item b, .fm-kv b,
-.mc-amount, .mc-member-money b, .mc-order-head b, .mc-goods-foot .fm-price-sm {
-  font-variant-numeric: tabular-nums;
+.mc-app {
+  background: var(--c-bg);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
-/* ---------------------------------------------------------------- 4. 底部标签栏 */
-/* 共享层的 .fm-tab-dot 是 20×20 的空心方块，五个 tab 长得一样、认不出功能，
-   这里改成放 emoji 图标的容器（图标由 app.js 的 TABS.icon 提供） */
-.fm-tab { position: relative; }
-.fm-tab-dot {
-  width: 22px; height: 22px; border: none; border-radius: 0; background: transparent;
-  font-size: 19px; line-height: 1; opacity: .45;
-  display: flex; align-items: center; justify-content: center;
-}
-.fm-tab.active .fm-tab-dot { background: transparent; opacity: 1; }
-/* 待办角标（复用共享层闲置的 .fm-tab-badge），橙色表示「有待处理」
-   底色用加深版：白字压 #e8791f 只有 2.92:1，压 #a85a0d 是 5.08:1 */
-.fm-tab-badge { top: 6px; left: calc(50% + 3px); transform: none; background: var(--c-warn-ink); }
-
-/* ---------------------------------------------------------------- 5. 指标卡语义色 */
-/* 六张卡默认同为品牌绿；只让「待确认」跳成橙色，次要指标转浅绿 */
-.mc-stat--todo { border-left-color: var(--c-warn); }
-.mc-stat--todo b { color: var(--c-warn); }
-.mc-stat--soft { border-left-color: #8fc9a4; }
-
-/* ---------------------------------------------------------------- 6. 商品图兜底 */
-/* image_url 允许为空，空/失效时用这块占位，避免浏览器显示破图图标 */
-.mc-goods-img--empty {
-  display: flex; align-items: center; justify-content: center;
-  font-size: 11px; color: var(--c-sub); background: #eef2ee;
+.mc-app .fm-body {
+  flex: 1;
+  padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 18px);
 }
 
-/* ============================================================================
- * 7. 电脑端呈现：把商户端做成一部「手机」
- * ----------------------------------------------------------------------------
- * 只在视口 ≥620px（电脑/平板横屏）生效；真机 ≤620px 完全不受影响，仍是全屏 APP。
- * 为什么要连 .fm-tabbar / .fm-mask / .fm-sheet 一起改：
- *   这三者用的是 position: fixed（相对视口定位），手机框一旦有外边距，
- *   它们就会跑到手机框外面去，所以必须收进框内。
- * ==========================================================================*/
-@media (min-width: 620px) {
-  html, body {
-    background-color: #e3eae4;
-    background-image: radial-gradient(120% 90% at 50% 0%, #eef3ee 0%, #e0e8e1 60%, #d6dfd8 100%);
-    background-attachment: fixed;
-  }
-
-  .fm-app {
-    height: calc(100vh - 52px);   /* 回退：老浏览器不认 dvh */
-    height: calc(100dvh - 52px);  /* 移动端地址栏收起时不会跳（见 §3.E） */
-    min-height: 0;              /* 必须覆盖共享层的 min-height:100vh，否则高度不生效 */
-    margin: 26px auto;
-    border-radius: var(--mc-r-frame);
-    overflow-x: hidden;
-    overflow-y: auto;           /* 让「手机」自己滚，导航栏和标签栏才能贴住框边 */
-    display: flex; flex-direction: column;
-    box-shadow: 0 24px 60px rgba(24, 40, 30, .18), 0 0 0 1px rgba(28, 45, 34, .07);
-  }
-  /* 让内容撑满，标签栏才会落在框底而不是悬在半空 */
-  .fm-body { flex: 1; padding-bottom: var(--sp-16); }
-
-  .fm-tabbar {
-    position: sticky; bottom: 0; flex: none;
-    left: auto; transform: none; width: 100%; max-width: none;
-    border-radius: 0 0 var(--mc-r-frame) var(--mc-r-frame);
-  }
-
-  .fm-mask {
-    top: 26px; bottom: 26px; right: auto; left: 50%;
-    width: 100%; max-width: var(--shell-max); transform: translateX(-50%);
-    border-radius: var(--mc-r-frame);
-  }
-  .fm-sheet {
-    bottom: 26px; border-radius: var(--mc-r-frame);
-    max-height: calc(82vh - 52px);
-    max-height: calc(82dvh - 52px);
-    box-shadow: 0 -12px 40px rgba(24, 40, 30, .22);
-  }
-  .fm-toast { max-width: min(80vw, 420px); }
+/* 共享组件覆盖（与客户端完全一致） */
+.mc-app .fm-btn { white-space: nowrap; cursor: pointer; border-radius: 10px; }
+.mc-app .fm-btn-sm { height: 34px; font-size: 13px; padding: 0 12px; }
+.mc-app .fm-btn-primary {
+  background: linear-gradient(135deg, var(--mc-green-deep), var(--mc-green-mid));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(24, 78, 49, .24);
 }
-
-/* ============================================================================
- * 8. 通用质量闸门
- * ----------------------------------------------------------------------------
- * 这一节跟「落地页」无关，是任何界面都该满足的硬性质量项，
- * 也是用 design-taste-frontend 审计后发现的真实缺陷：
- *   ① 键盘焦点不可见  ② 没处理「减少动效」  ③ input 的焦点提示太弱
- * 依旧只作用于商户端（本文件的 :root 覆盖同理，不进共享层）。
- * ==========================================================================*/
-
-/* 8.1 键盘焦点可见
-   theme.css 把 input/select/textarea 的 outline 关掉了，只留一圈 1px 边框变色；
-   按钮、分类、标签则完全依赖浏览器默认焦点圈，风格不统一。
-   这里给商户端补一套统一的焦点环（用 :focus-visible，鼠标点击不触发，不干扰触屏） */
-.fm-btn:focus-visible,
-.fm-chip:focus-visible,
-.fm-tab:focus-visible,
-.fm-back:focus-visible,
-.fm-input:focus-visible,
-.fm-select:focus-visible,
-.fm-textarea:focus-visible {
-  outline: 2px solid var(--c-brand);
-  outline-offset: 2px;
+.mc-app .fm-btn-ghost {
+  background: var(--mc-green-light);
+  border-color: transparent;
+  color: var(--mc-green-deep);
 }
-/* 输入类再叠一层柔光环：光靠 1px 边框变色，键盘用户很难定位 */
-.fm-input:focus-visible,
-.fm-select:focus-visible,
-.fm-textarea:focus-visible {
+.mc-app .fm-btn-danger {
+  background: var(--c-danger-soft);
+  border-color: transparent;
+  color: var(--c-danger);
+}
+.mc-app .fm-card {
+  background: var(--c-card);
+  border-radius: 16px;
+  padding: 15px 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--mc-shadow-sm);
+}
+.mc-app .fm-list {
+  background: var(--c-card);
+  border-radius: 16px;
+  box-shadow: var(--mc-shadow-sm);
+  overflow: hidden;
+}
+.mc-app .fm-chip {
+  cursor: pointer;
+  background: #fff;
+  border-color: var(--c-line);
+  color: var(--c-sub);
+  transition: color .15s, border-color .15s, background-color .15s;
+}
+.mc-app .fm-chip.active {
+  background: var(--c-brand);
+  border-color: var(--c-brand);
+  color: #fff;
+  font-weight: 600;
+}
+.mc-app .fm-input,
+.mc-app .fm-select,
+.mc-app .fm-textarea {
+  min-width: 0;
+  font-size: 15px;
+  border-radius: 10px;
+  border-color: var(--c-line);
+}
+.mc-app .fm-input:focus,
+.mc-app .fm-select:focus,
+.mc-app .fm-textarea:focus {
   border-color: var(--c-brand);
   box-shadow: 0 0 0 3px var(--c-brand-soft);
 }
+.mc-app .fm-kv > span { flex: none; }
+.mc-app .fm-kv > b { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.mc-app .fm-row-main { overflow-wrap: anywhere; }
+.mc-app .fm-row-side { font-variant-numeric: tabular-nums; }
 
-/* 8.2 按压反馈 + 悬停
-   theme.css 只给了 .fm-btn 按压效果，分类 chip 和底部 tab 漏了 */
-.fm-tab, .fm-chip { transition: color .15s, border-color .15s, transform .1s; }
-.fm-tab:active, .fm-chip:active { transform: scale(.98); }
-@media (hover: hover) and (pointer: fine) {
-  .fm-chip:not(.active):hover { border-color: var(--c-brand); color: var(--c-brand); }
-  .fm-tab:not(.active):hover { color: var(--c-ink); }
-}
-
-/* 8.3 减少动效（无障碍必做）
-   骨架屏在无限闪烁、提示条有入场动画、按钮有按压缩放，这些都要能关掉 */
-@media (prefers-reduced-motion: reduce) {
-  .fm-skeleton { animation: none; background: #eef1ee; }
-  .fm-toast, .fm-toast-out { animation: none; transition: none; }
-  .fm-btn, .fm-tab, .fm-chip { transition: none; }
-  .fm-btn:active, .fm-tab:active, .fm-chip:active { transform: none; }
-  .fm-sheet, .fm-mask { transition: none; }
+.mc-app .fm-btn:focus-visible,
+.mc-app .fm-chip:focus-visible,
+.mc-app .fm-tab:focus-visible,
+.mc-app .fm-input:focus-visible,
+.mc-app .fm-select:focus-visible,
+.mc-app .fm-textarea:focus-visible,
+.mc-app button:focus-visible {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 2px;
 }
 
-/* ============================================================================
- * 8.4 对比度修正（WCAG AA 4.5:1）
- * ----------------------------------------------------------------------------
- * 用 WCAG 相对亮度公式实测了 13 组「文字/底色」，改之前 11 组不达标。
- * 最严重的几组（改前 → 改后）：
- *   主按钮 白字压品牌绿        3.40:1 → 5.31:1
- *   主按钮 白字压渐变亮端      2.54:1 → 5.31:1
- *   订单角标 白字压橙底        2.92:1 → 5.08:1
- *   待确认数字 橙字压白卡      2.92:1 → 5.08:1
- *   徽章 已取消 灰字压灰底     2.44:1 → 4.91:1
- *   徽章 待确认 橙字压浅橙底    2.67:1 → 4.65:1
- * 其中多数是共享层 .fm-badge / .fm-btn 的固有问题（原来的果橙更差：2.84:1），
- * 这里只修商户端。建议同步反馈给共享层负责人，让客户端也一起修。
- * ==========================================================================*/
-
-/* 填充类：换成加深色，白字才立得住 */
-.fm-btn-primary {
-  background: linear-gradient(135deg, #1c6b3f, var(--c-brand-ink));  /* 6.51:1 → 5.31:1 */
-  box-shadow: 0 4px 12px rgba(35, 122, 73, .22);
-}
-.fm-chip.active { background: var(--c-brand-ink); border-color: var(--c-brand-ink); }
-
-/* 文字类：同样换加深色（品牌绿留给边框/色条/柔底继续当身份色） */
-.fm-btn-ghost, .fm-tab.active { color: var(--c-brand-ink); }
-.fm-price, .fm-price-sm { color: var(--c-brand-ink); }
-.mc-stat--todo b { color: var(--c-warn-ink); }
-.mc-stat--todo { border-left-color: var(--c-warn); }   /* 色条是装饰，保持品牌琥珀 */
-
-/* 徽章：四组文字色全部加深 */
-.fm-badge.is-ok, .fm-badge.is-brand { color: var(--c-brand-ink); }
-.fm-badge.is-warn { color: var(--c-warn-ink); }
-.fm-badge.is-info { color: var(--c-info-ink); }
-.fm-badge.is-muted { color: var(--c-muted-ink); }
-
-/* ============================================================================
- * 9. 本轮新增功能用到的样式（组员 A 待办：删除商品 / 公告·奖品增删改 /
- *    兑换取消退积分 / 订单批量处理）
- * ==========================================================================*/
-
-/* 列表页顶部工具栏（发布公告 / 新增奖品） */
-.mc-toolbar { display: flex; justify-content: flex-end; margin-bottom: var(--sp-12); }
-
-/* 卡片内的操作按钮行（公告的编辑/删除、兑换的确认/取消） */
-.mc-card-actions { display: flex; gap: var(--sp-8); margin-top: var(--sp-12); justify-content: flex-end; }
-
-/* 奖品行要放 3 个按钮：允许换行让按钮独占第二行，
-   否则奖品名会被挤成竖排 */
-.fm-row.mc-row--actions { flex-wrap: wrap; }
-.mc-row-actions {
-  flex-basis: 100%; display: flex; gap: var(--sp-8);
-  justify-content: flex-end; padding-top: var(--sp-8);
-}
-
-/* 奖品无图兜底（与商品列表的「无图」一致） */
-.mc-thumb--empty {
-  display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-xs); color: var(--c-sub); background: var(--c-line);
-}
-
-/* 订单多选：勾选框 + 选中卡片描边 */
-.mc-pick {
-  flex: none; width: 20px; height: 20px; border-radius: 6px;
-  border: 2px solid var(--c-line); background: var(--c-card);
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 700; line-height: 1; color: #fff;
-}
-.mc-pick.is-on { background: var(--c-brand-ink); border-color: var(--c-brand-ink); }
-.mc-card--picked { box-shadow: inset 0 0 0 2px var(--c-brand-ink); }
-
-/* 批量操作条：导航栏本身是 sticky top:0，这里紧跟其下 */
-.mc-batch-bar {
-  position: sticky; top: calc(var(--nav-h) + var(--safe-top)); z-index: 19;
-  display: flex; align-items: center; gap: var(--sp-8);
-  padding: var(--sp-12) var(--sp-16);
-  background: var(--c-warn-soft);
-  border-top: 1px solid var(--c-line);
-  border-bottom: 1px solid var(--c-line);
-}
-.mc-batch-count { flex: 1; font-size: 13px; color: var(--c-ink); font-variant-numeric: tabular-nums; }
-.mc-batch-bar .fm-btn { flex: none; }
-
-/* ============================================================================
- * 10. 视觉层级改造（本轮）
- * ----------------------------------------------------------------------------
- * 依据 design-taste-frontend 第 11.D 节的现代化杠杆（排版 > 节奏 > 色彩）。
- * 只解决一个问题：让「今天先干哪件事」一眼可见。三条手段：
- *   a) 按钮分三级：实心 / 描边 / 纯文字，危险动作只染文字不画框
- *   b) 概览页把「待确认」提成主卡，其余指标降为分隔线列表（少画卡片）
- *   c) 字号收敛到 5 档，订单号降为 11px 弱色
- * 不改路由、不改接口字段、不改主色，所以是整段可回退的纯视觉层。
- * ==========================================================================*/
-
-/* 10.1 三级按钮 —— 第三级：纯文字
-   卡片里只允许一个「实心绿」当报眼；其余动作用这一级。
-   危险动作只把文字染红，不再画一圈红框（红框会让三个按钮看起来一样重）。 */
-.fm-btn.mc-act {
-  background: transparent; border-color: transparent; box-shadow: none;
-  color: var(--c-sub); font-weight: 600;
-  padding-left: var(--sp-8); padding-right: var(--sp-8);
-}
-.fm-btn.mc-act:active { background: rgba(28, 45, 34, .07); }
-.fm-btn.mc-act.is-danger { color: var(--c-danger-ink); }
-.fm-btn.mc-act.is-danger:active { background: rgba(208, 71, 43, .09); }
-@media (hover: hover) and (pointer: fine) {
-  .fm-btn.mc-act:hover { background: rgba(28, 45, 34, .06); color: var(--c-ink); }
-  .fm-btn.mc-act.is-danger:hover { background: rgba(208, 71, 43, .08); color: var(--c-danger-ink); }
-}
-
-/* 10.2 概览页主卡：把「待确认」从六张等权卡片里抽出来，成为整页唯一的主视觉 */
-.mc-todo {
-  display: flex; align-items: center; gap: var(--sp-12);
-  padding: var(--sp-16); border-radius: var(--r-md);
-  background: var(--c-warn-soft);
-  border-left: 3px solid var(--c-warn);
-}
-.mc-todo.is-clear { background: var(--c-brand-soft); border-left-color: var(--c-brand); }
-.mc-todo-main { flex: 1; min-width: 0; }
-.mc-todo-label { display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--c-warn-ink); }
-.mc-todo.is-clear .mc-todo-label { color: var(--c-brand-ink); }
-.mc-todo-num {
-  display: block; font-size: var(--fs-lg); font-weight: 800; line-height: 1.2;
-  color: var(--c-warn-ink); font-variant-numeric: tabular-nums;
-}
-.mc-todo.is-clear .mc-todo-num { color: var(--c-brand-ink); }
-.mc-todo-num em { font-style: normal; font-size: var(--fs-xs); font-weight: 600; margin-left: 2px; }
-.mc-todo-desc { margin: 2px 0 0; font-size: var(--fs-2xs); line-height: 1.4; color: var(--c-sub); }
-
-/* 10.3 指标列表：五条数字用分隔线分组，不再画五张卡（卡片留给真正要突出的东西） */
-.mc-metrics {
-  margin-top: var(--sp-12);
-  background: var(--c-card); border-radius: var(--r-md);
-  box-shadow: 0 1px 2px rgba(28, 45, 34, .05);
-  overflow: hidden;
-}
-.mc-metric {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: var(--sp-12); padding: var(--sp-12) var(--sp-16);
-}
-.mc-metric + .mc-metric { border-top: 1px solid var(--c-line); }
-.mc-metric span { font-size: var(--fs-xs); color: var(--c-sub); }
-.mc-metric b { font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
-/* 0 值不该和真实数字一样抢眼：降色降重，但保留可读性 */
-.mc-metric b.is-zero { color: var(--c-sub); font-weight: 600; }
-
-/* 10.4 状态筛选条：补一点收尾留白，避免最后一个 chip 贴边像被裁断 */
-.fm-chips { padding-right: var(--sp-20); scroll-snap-type: x proximity; }
-.fm-chips .fm-chip { scroll-snap-align: start; }
-
-/* 10.5 营收趋势柱状图
-   纯 CSS 手写，不引图表库：项目没有构建步骤，多一个依赖就多一份打不开的风险。 */
-.mc-seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--c-bg); border-radius: var(--r-pill); }
-.mc-seg-btn {
-  border: 0; background: transparent; font: inherit; font-size: var(--fs-2xs);
-  color: var(--c-sub); padding: 4px 10px; border-radius: var(--r-pill); cursor: pointer;
-}
-.mc-seg-btn.is-on {
-  background: var(--c-card); color: var(--c-ink); font-weight: 700;
-  box-shadow: 0 1px 2px rgba(28, 45, 34, .12);
-}
-.mc-seg-btn:focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; }
-
-.mc-trend { display: flex; align-items: flex-end; gap: 4px; height: 100px; }
-.mc-trend-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
-.mc-trend-track { flex: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
-.mc-trend-bar {
-  width: 100%; max-width: 22px; min-height: 2px;
-  background: var(--c-brand); border-radius: 3px 3px 0 0;
-}
-.mc-trend-x {
-  flex: none; height: 14px; margin-top: var(--sp-4); text-align: center;
-  font-size: 9px; line-height: 14px; color: var(--c-sub);
-}
-/* 30 天时每根柱子约 8px，标签只保留每 5 天一个，否则会挤成一团 */
-.mc-trend--dense .mc-trend-x { font-size: 8px; }
-.mc-trend--dense .mc-trend-bar { max-width: none; border-radius: 2px 2px 0 0; }
-
-/* 10.6 订单日期筛选行（默认收起，点导航栏「筛选」才出现） */
-.mc-daterow { display: flex; align-items: center; gap: var(--sp-8); }
-.mc-daterow .fm-input { flex: 1; min-width: 0; }
-.mc-daterow-sep { flex: none; font-size: var(--fs-2xs); color: var(--c-sub); }
-
-/* ============================================================================
- * 11. 主题层：与客户端 0.4.2 同一套视觉语言
- * ----------------------------------------------------------------------------
- * 设计读数：移动端商户经营后台，受众是个体水果店主。客户端这一版把界面统一成
- *   「深林绿品牌色 + 暖白底 + 大圆角白卡 + 柔和绿色投影 + 底部图标标签栏」，
- *   商户端同步同一套，两端在视觉上是一家的。后台仍要密度，所以卡片比客户端
- *   更紧凑、字号略小，但色板、圆角、投影、导航结构保持一致。
- *
- * 配色策略（关键取舍）：
- *   主色用深林绿 #1F6F43 而不是客户端首页那种饱和亮绿 —— 后台满屏都是可点区域，
- *   亮绿铺开会很吵；深绿压白字 6.15:1，既能做填充也能直接做文字色，一个色干两件事。
- *   提醒色（橙/红/蓝）一律「浅底 + 深字」的小药丸，不用实心白字：
- *   实测白字压 #D97719 只有 3.18:1，而 #A85A0D 压 #FFF4E5 是 4.68:1。
- *
- * 与客户端的一处刻意不同：次要文字色客户端取 #747F78（白底 4.16:1，正文不达标），
- *   商户端改用同色系的 #5F6A63（白底 5.63:1 / 暖白底 5.20:1）。观感几乎一致，但过 AA。
- * ==========================================================================*/
-
-/* 11.1 设计令牌 */
-:root {
-  /* —— 颜色：与客户端同源 —— */
-  --c-bg:         #EEF3EF;   /* 参考稿的冷调浅绿底（原暖白 #F6F6F2） */
-  --c-card:       #FFFFFF;
-  --c-ink:        #1E2420;   /* 对新底 14.08:1 */
-  --c-sub:        #5F6A63;   /* 对白 5.63:1 / 对新底 5.02:1 */
-  --c-line:       #ECEEE9;
-
-  --c-brand:      #1F6F43;   /* 深林绿：填充、图标、图表、文字通吃 */
-  --c-brand-dark: #155231;
-  --c-brand-soft: #EAF5EE;
-  --c-brand-ink:  #1F6F43;   /* 文字版主色，对白 6.15:1 */
-
-  --c-leaf:       #2A8552;
-  --c-leaf-soft:  #E9F6EE;
-
-  --c-warn:       #D97719;
-  --c-warn-soft:  #FFF4E5;
-  --c-warn-ink:   #A85A0D;   /* 对浅橙底 4.68:1 */
-
-  --c-danger:     #CF432A;
-  --c-danger-soft:#FFF1EE;
-  --c-danger-ink: #A8321F;   /* 对浅红底 6.07:1 */
-
-  --c-info:       #2E67C9;
-  --c-info-soft:  #EBF2FF;
-  --c-info-ink:   #25529E;   /* 对浅蓝底 6.72:1 */
-
-  /* 客户端那两个用于深色渐变的端点，同步过来 */
-  --c-green-deep: #184E31;
-  --c-green-mid:  #236F45;
-  --c-cream:      #FCFAF5;
-  --c-gold:       #C9973B;
-
-  /* —— 形状：客户端用 16px 卡片，后台同款 —— */
-  --r-sm:        10px;
-  --r-md:        16px;
-  --r-lg:        20px;
-  --mc-r-frame:  20px;
-
-  /* —— 字号：后台比客户端紧一档（12 / 13 / 15 / 17 / 21 / 26） —— */
-  --fs-2xs: 12px;
-  --fs-xs:  13px;
-  --fs-sm:  15px;
-  --fs-md:  17px;
-  --fs-lg:  21px;
-  --fs-xl:  26px;
-
-  /* —— 材质与缓动：投影带绿调，这是客户端那套「柔和不脏」的来源 —— */
-  --mc-hairline: rgba(22, 46, 31, .08);
-  --mc-shadow-sm: 0 2px 10px rgba(22, 46, 31, .05);
-  --mc-shadow-md: 0 6px 20px rgba(22, 46, 31, .08);
-  --mc-shadow:   var(--mc-shadow-sm);
-  --mc-ease:     cubic-bezier(.32, .72, 0, 1);
-}
-
-/* 11.2 外壳：暖白底 + 毛玻璃导航（与客户端 .ct-navbar / .ct-tabbar 同一手法） */
-.fm-app { background: var(--c-bg); box-shadow: none; }
-.fm-navbar, .fm-tabbar {
-  background: rgba(255, 255, 255, .96);
-  -webkit-backdrop-filter: blur(10px);
-          backdrop-filter: blur(10px);
-  box-shadow: none;
-}
-.fm-navbar { border-bottom: 1px solid rgba(22, 46, 31, .05); }
-.fm-tabbar { border-top: 1px solid var(--c-line); box-shadow: 0 -2px 12px rgba(20, 38, 28, .04); }
-.fm-navbar-title { font-size: var(--fs-md); font-weight: 700; letter-spacing: .02em; }
-.fm-navbar-sub { font-size: var(--fs-xs); color: var(--c-sub); font-weight: 500; }
-.fm-tab { font-size: 11px; color: #7C8780; }
-.fm-tab.active { color: var(--c-brand); font-weight: 700; }
-/* 角标：白字压 --c-danger 是 4.68:1，够 AA，不再需要额外的加深版 */
-.fm-tab-badge { background: var(--c-danger); color: #fff; font-weight: 700; }
-
-/* 11.3 卡片与列表：白卡 + 发丝线，不画装饰边框 */
-.fm-card, .fm-list { border-radius: var(--r-md); box-shadow: var(--mc-shadow); }
-.fm-row { border-bottom: .5px solid var(--mc-hairline); padding: 14px var(--sp-16); }
-.fm-row-title { font-size: var(--fs-sm); }
-.fm-row-desc { font-size: var(--fs-xs); }
-/* iOS 的分组标题：小、灰、克制，让内容自己说话 */
-.fm-block-title {
-  font-size: var(--fs-xs); font-weight: 600; color: var(--c-sub);
-  letter-spacing: .02em;
-  margin: var(--sp-20) var(--sp-16) var(--sp-8);
-}
-
-/* 11.4 按钮：主按钮用客户端的深绿渐变 + 白色字（6.15:1 起，压渐变更深端更高） */
-.fm-btn {
-  border-radius: var(--r-sm);
-  transition: transform .18s var(--mc-ease), background-color .18s var(--mc-ease);
-}
-.fm-btn:active { transform: scale(.96); }
-.fm-btn-sm { height: 34px; font-size: var(--fs-xs); border-radius: var(--r-sm); }
-.fm-btn-primary {
-  background: linear-gradient(135deg, var(--c-green-deep), var(--c-green-mid));
-  border-color: transparent;
-  color: #FFFFFF;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(24, 78, 49, .24);
-}
-.fm-btn-ghost { background: var(--c-brand-soft); border-color: transparent; color: var(--c-brand-ink); }
-.fm-btn-danger { background: var(--c-danger-soft); border-color: #F7DCD6; color: var(--c-danger-ink); }
-.fm-btn-leaf { background: var(--c-brand); border-color: transparent; color: #FFFFFF; }
-.fm-btn:disabled { opacity: .45; }
-
-/* 11.5 状态标签：选中态深绿填充 + 白字（6.15:1） */
-.fm-chip {
-  border: 1px solid var(--c-line);
-  font-size: var(--fs-xs);
-  transition: background-color .18s var(--mc-ease), color .18s var(--mc-ease);
-}
-.fm-chip.active {
-  background: var(--c-brand); border-color: var(--c-brand);
-  color: #FFFFFF; font-weight: 600;
-}
-
-/* 11.6 表单 */
-.fm-input, .fm-select, .fm-textarea {
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-sm);
-  font-size: var(--fs-md);
-  transition: border-color .18s var(--mc-ease), box-shadow .18s var(--mc-ease);
-}
-.fm-input:focus, .fm-select:focus, .fm-textarea:focus {
-  border-color: var(--c-brand);
-  box-shadow: 0 0 0 3px rgba(31, 111, 67, .16);
-}
-.fm-label { font-size: var(--fs-xs); }
-/* 占位符压到和次要文字同一级（5.63:1） */
-.fm-input::placeholder, .fm-textarea::placeholder { color: var(--c-sub); opacity: 1; }
-
-/* 11.7 概览主卡：用客户端那张「深绿渐变横幅」的语法。
-   待处理 = 深绿渐变 + 白字（撑住视线的第一落点）；
-   已清空 = 退回浅绿白卡，把「没有急事」这件事也画出来，而不是继续占一块彩色。 */
-.mc-todo {
-  background: linear-gradient(125deg, #174C2F 0%, #236D43 58%, #2E8451 100%);
-  border-left: 0;
-  border-radius: var(--r-md);
-  padding: var(--sp-20);
-  color: #FFFFFF;
-  box-shadow: var(--mc-shadow-md);
-}
-.mc-todo.is-clear {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F7FBF8 100%);
-  color: var(--c-ink);
-  border: 1px solid var(--c-line);
-  box-shadow: var(--mc-shadow-sm);
-}
-.mc-todo-label { color: inherit; opacity: .8; font-size: var(--fs-xs); }
-.mc-todo-num {
-  color: inherit; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -.02em;
-  font-variant-numeric: tabular-nums;
-}
-.mc-todo-num em { color: inherit; opacity: .84; }
-.mc-todo-desc { color: inherit; opacity: .82; }
-.mc-todo.is-clear .mc-todo-label { color: var(--c-sub); opacity: 1; }
-.mc-todo.is-clear .mc-todo-num { color: var(--c-brand); }
-.mc-todo.is-clear .mc-todo-desc { color: var(--c-sub); opacity: 1; }
-/* 深绿卡上的按钮反过来用白色实心 + 深绿字，像客户端横幅里那颗 CTA */
-.mc-todo .fm-btn-primary { background: #FFFFFF; color: var(--c-green-deep); box-shadow: none; }
-.mc-todo.is-clear .fm-btn-primary {
-  background: linear-gradient(135deg, var(--c-green-deep), var(--c-green-mid));
-  color: #FFFFFF;
-}
-
-/* 11.8 指标列表：白卡 + 发丝线，数字用深绿、等宽数字防跳动 */
-.mc-metrics { border-radius: var(--r-md); box-shadow: var(--mc-shadow-sm); }
-.mc-metric { padding: 14px var(--sp-16); }
-.mc-metric + .mc-metric { border-top: 1px solid var(--mc-hairline); }
-.mc-metric span { font-size: var(--fs-sm); color: var(--c-ink); }
-.mc-metric b {
-  font-size: var(--fs-md); font-weight: 700; color: var(--c-brand-ink);
-  font-variant-numeric: tabular-nums;
-}
-.mc-metric b.is-zero { color: var(--c-sub); font-weight: 400; }
-
-/* 11.9 图表：深绿渐变柱子（与客户端 .ct-wallet-cell 的数字同色相） */
-.mc-trend-bar {
-  background: linear-gradient(180deg, #2E8451 0%, var(--c-green-deep) 100%);
-  border-radius: 4px 4px 0 0;
-}
-.mc-seg { background: #EDF0EC; }
-.mc-seg-btn { font-size: var(--fs-2xs); padding: 5px 12px; color: var(--c-sub); }
-.mc-seg-btn.is-on { border-radius: var(--r-pill); color: var(--c-green-deep); background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .06); }
-
-/* 11.10 商品卡 */
-.mc-goods-img { border-radius: 12px; background: #F2F4F1; }
-.mc-goods-img--empty { background: #F2F4F1; }
-.mc-goods-head b { font-weight: 700; }
-
-/* 11.11 空态 / 骨架 */
-.fm-empty-ring { border-color: #CFD8D2; }
-.fm-skeleton { background: #EDF0EC; border-radius: var(--r-md); }
-
-/* 11.12 状态徽章：改成客户端那种「浅底 + 深字」的小药丸。
-   实心高饱和在深绿主色旁边会抢焦点，浅底反而让状态更像「标签」而不是按钮。 */
-.fm-badge.is-warn   { background: var(--c-warn-soft);   color: var(--c-warn-ink); }
-.fm-badge.is-ok,
-.fm-badge.is-brand  { background: var(--c-brand-soft);  color: var(--c-brand-ink); }
-.fm-badge.is-info   { background: var(--c-info-soft);   color: var(--c-info-ink); }
-.fm-badge.is-danger { background: var(--c-danger-soft); color: var(--c-danger-ink); }
-
-/* 11.13 电脑端：与客户端同样的「居中手机 + 柔和绿色投影」，不放假机身 */
-@media (min-width: 620px) {
-  html, body {
-    background-color: #E9EDE8;
-    background-image: radial-gradient(120% 90% at 50% 0%, #EFF3EE 0%, #E1E8E2 65%, #D8E0D9 100%);
-    background-attachment: fixed;
-  }
-  .fm-app {
-    box-shadow: 0 20px 56px rgba(20, 42, 30, .16), 0 0 0 1px rgba(22, 46, 31, .06);
-  }
-}
-
-/* ============================================================================
- * 12. 各功能页的 iOS 化重做
- * ----------------------------------------------------------------------------
- * 首页靠一块高饱和主卡就能立住，但列表页只换令牌是不够的 —— 那只会变成
- * 「换了颜色的旧列表」。这一节按 iOS 的分组列表语法重排四页的结构：
- *   订单页  按日期分组 + 三段式卡片（单号 / 内容 / 金额与操作）
- *   商品页  大缩略图行 + 库存状态药丸 + 顶部库存概览
- *   会员页  首字母头像 + 余额突出的两栏行
- *   更多页  三个页签从滑动 chip 改成 iOS 分段控件
- * 注意：共享层里有同等特异度的旧规则（如 .mc-order-head b），
- * 这里用更具体的选择器覆盖，不靠 !important。
- * ==========================================================================*/
-
-/* 12.1 分组标题（订单页按日期分组用） */
-.mc-group {
-  display: flex; align-items: baseline; gap: var(--sp-8);
-  margin: var(--sp-20) 0 var(--sp-8);
-  padding: 0 var(--sp-4);
-}
-.mc-group:first-child { margin-top: 0; }
-.mc-group-label { font-size: var(--fs-xs); font-weight: 600; color: var(--c-sub); letter-spacing: .02em; }
-.mc-group-count { margin-left: auto; font-size: var(--fs-2xs); color: var(--c-sub); opacity: .85; }
-
-/* 12.2 订单卡：单号抬头 → 商品主体 → 金额与操作，用发丝线断开 */
-.mc-order .mc-order-head { margin-bottom: var(--sp-8); }
-.mc-order-head .mc-order-no {
-  flex: 1; min-width: 0;
-  font-size: var(--fs-2xs); font-weight: 600; color: var(--c-sub);
-  letter-spacing: .04em; font-variant-numeric: tabular-nums;
-}
-.mc-order-name {
-  margin: 0; display: flex; align-items: baseline; gap: var(--sp-8);
-  font-size: var(--fs-md); font-weight: 600; color: var(--c-ink); line-height: 1.35;
-}
-.mc-order-qty { font-size: var(--fs-sm); font-weight: 400; color: var(--c-sub); }
-.mc-order-sub { margin: 4px 0 0; font-size: var(--fs-xs); color: var(--c-sub); line-height: 1.45; }
-.mc-order-when { color: var(--c-ink); font-weight: 500; }
-.mc-order .mc-order-foot { border-top: .5px solid var(--mc-hairline); }
-.mc-order-price {
-  font-size: var(--fs-lg); font-weight: 700; color: var(--c-ink);
-  letter-spacing: -.02em; font-variant-numeric: tabular-nums;
-}
-
-/* 12.3 商品卡：缩略图 72px 圆角方块，价格用品牌墨色，库存做成药丸 */
-.mc-goods { display: block; }
-.mc-goods-top { display: flex; gap: var(--sp-12); align-items: flex-start; }
-.mc-goods .mc-goods-img {
-  width: 88px; height: 88px; border-radius: 14px;
-  object-fit: cover; flex: none; background: var(--c-bg);
-}
-.mc-goods-img--empty {
-  display: flex; align-items: center; justify-content: center;
-  font-size: var(--fs-2xs); color: var(--c-sub);
-}
-.mc-goods-head b { font-size: var(--fs-md); font-weight: 600; letter-spacing: -.01em; }
-.mc-goods-meta { margin: 3px 0 0; font-size: var(--fs-xs); color: var(--c-sub); }
-.mc-goods .mc-goods-foot { margin: var(--sp-8) 0 0; }
-.mc-goods-price {
-  font-size: var(--fs-md); font-weight: 700; color: var(--c-brand-ink);
-  font-variant-numeric: tabular-nums;
-}
-.mc-stock {
-  margin-left: auto; padding: 2px 9px; border-radius: var(--r-pill);
-  font-size: var(--fs-2xs); font-weight: 600;
-  background: #ECECF1; color: var(--c-sub);
-}
-.mc-stock.is-low { background: var(--c-warn-soft); color: var(--c-warn-ink); }
-.mc-stock.is-out { background: var(--c-danger-soft); color: var(--c-danger-ink); }
-.mc-goods .mc-goods-actions {
-  margin-top: var(--sp-12); padding-top: var(--sp-12);
-  border-top: .5px solid var(--mc-hairline);
-}
-
-/* 12.4 会员卡：首字母头像 + 余额突出 */
-.mc-member .mc-member-head { align-items: center; }
-.mc-avatar {
-  width: 44px; height: 44px; flex: none; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--c-brand-soft); color: var(--c-brand-ink);
-  font-size: var(--fs-md); font-weight: 600;
-}
-.mc-member-id { flex: 1; min-width: 0; }
-.mc-member-id b { font-size: var(--fs-md); font-weight: 600; }
-.mc-member-phone { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--c-sub); font-variant-numeric: tabular-nums; }
-.mc-member-money { align-items: flex-end; }
-.mc-member-money .mc-member-balance {
-  font-size: var(--fs-md); font-weight: 700; color: var(--c-brand-ink);
-  font-variant-numeric: tabular-nums;
-}
-.mc-member-points {
-  margin-top: 2px; padding: 1px 8px; border-radius: var(--r-pill);
-  font-size: var(--fs-2xs); background: var(--c-warn-soft); color: var(--c-warn-ink);
-}
-.mc-member-stats {
-  display: flex; gap: var(--sp-16);
-  margin-top: var(--sp-12); padding-top: var(--sp-12);
-  border-top: .5px solid var(--mc-hairline);
-  font-size: var(--fs-xs); color: var(--c-sub);
-}
-.mc-member-stats b { color: var(--c-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-
-/* 12.5 iOS 分段控件（更多页三个页签）
-   几何上照 iOS 的分段控件（等宽、圆角轨道、选中格浮起），
-   但选中格保留品牌高饱和绿 —— 纯白选中格会让这一页彻底失去颜色。 */
-.mc-segwrap { padding-bottom: var(--sp-4); }
-.fm-seg {
-  display: flex; gap: 2px; padding: 3px;
-  background: rgba(120, 120, 128, .12);
-  border-radius: var(--r-sm);
-}
-.fm-seg-btn {
-  flex: 1; min-width: 0; border: 0; background: transparent;
-  font: inherit; font-size: var(--fs-xs); font-weight: 500; color: var(--c-ink);
-  padding: 7px 4px; border-radius: 8px; cursor: pointer;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  transition: background-color .18s var(--mc-ease), box-shadow .18s var(--mc-ease);
-}
-.fm-seg-btn.is-on {
-  background: var(--c-brand); color: #FFFFFF; font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .14);
-}
-.fm-seg-btn:focus-visible { outline: 2px solid var(--c-brand); outline-offset: 1px; }
-
-/* 12.6 公告卡 */
-.mc-notice-title { font-size: var(--fs-md); font-weight: 600; letter-spacing: -.01em; }
-.mc-notice-body { margin: var(--sp-8) 0 0; font-size: var(--fs-sm); color: var(--c-ink); line-height: 1.55; }
-.mc-notice-date { margin: var(--sp-8) 0 0; font-size: var(--fs-2xs); color: var(--c-sub); font-variant-numeric: tabular-nums; }
-
-/* 12.7 商品页顶部的库存概览 */
-.mc-summary { display: flex; gap: var(--sp-8); padding: 0 var(--sp-16) var(--sp-4); }
-.mc-summary-item {
-  flex: 1; padding: 10px var(--sp-12); border-radius: var(--r-sm);
-  background: var(--c-card); box-shadow: var(--mc-shadow);
-  font-size: var(--fs-2xs); color: var(--c-sub);
-}
-.mc-summary-item b {
-  display: block; line-height: 1.15;
-  font-size: var(--fs-lg); font-weight: 700; color: var(--c-ink);
-  font-variant-numeric: tabular-nums;
-}
-.mc-summary-item.is-alert { background: var(--c-warn-soft); }
-.mc-summary-item.is-alert b { color: var(--c-warn-ink); }
-
-/* 12.8 卡片按下去要有回弹，这是 iOS 手感的来源 */
-.mc-order:active, .mc-member:active {
-  transform: scale(.99);
-  transition: transform .12s var(--mc-ease);
-}
-
-/* 12.9 登录页：应用图标改成与客户端 .ct-auth-brand 同款的深绿渐变方块 */
-.mc-auth-logo {
-  width: 76px; height: 76px; margin: 0 auto var(--sp-20);
-  border-radius: 20px;
-  display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, var(--c-green-deep), var(--c-green-mid));
-  box-shadow: 0 18px 34px -16px rgba(24, 78, 49, .7), inset 0 1px 0 rgba(255, 255, 255, .18);
-}
-.mc-auth-logo-mark {
-  font-size: 34px; font-weight: 700; color: #FFFFFF; letter-spacing: -.02em;
-}
-.fm-auth .mc-auth-title {
-  margin: 0 0 var(--sp-8);
-  font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.03em; color: var(--c-ink);
-}
-.fm-auth .mc-auth-sub {
-  margin: 0 0 var(--sp-20);
-  font-size: var(--fs-sm); line-height: 1.5; color: var(--c-sub);
-}
-
-/* 12.10 商品图集：最多 6 张，第一张即封面（点缩略图可换封面） */
-.mc-label-note {
-  margin-left: 6px;
-  font-size: var(--fs-2xs); font-weight: 400; color: var(--c-sub);
-}
-.mc-gallery {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-  margin-bottom: 12px;
-}
-.mc-gallery-item {
-  position: relative; aspect-ratio: 1 / 1;
-  border-radius: 14px; overflow: hidden;
-  background: #EFEFF4;
-  border: 1px solid var(--c-line);
-}
-.mc-gallery-item img {
-  width: 100%; height: 100%; object-fit: cover; display: block;
-  cursor: pointer;
-}
-.mc-gallery-cover {
-  position: absolute; left: 6px; top: 6px;
-  padding: 2px 7px; border-radius: 7px;
-  font-size: var(--fs-2xs); font-weight: 600;
-  color: #FFFFFF; background: var(--c-brand);
-}
-.mc-gallery-del {
-  position: absolute; right: 4px; top: 4px;
-  width: 22px; height: 22px; padding: 0;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 15px; line-height: 1; color: #FFFFFF;
-  background: rgba(0, 0, 0, .55);
-  border: 0; border-radius: 50%; cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.mc-gallery-del:disabled { opacity: .4; cursor: not-allowed; }
-.mc-gallery-add {
-  aspect-ratio: 1 / 1;
-  border-radius: 14px;
-  border: 1.5px dashed #C7C7CC;
-  background: #FAFAFC;
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 8px;
-}
-.mc-gallery-add-hint {
-  font-size: var(--fs-2xs); color: var(--c-sub);
-}
-.mc-gallery-add-btns { display: flex; gap: 6px; }
-.mc-gallery-btn {
-  margin: 0; padding: 5px 10px; border-radius: 999px;
-  font-size: var(--fs-2xs); font-weight: 600;
-  color: var(--c-brand-ink); background: var(--c-brand-soft);
-  cursor: pointer; white-space: nowrap;
-  -webkit-tap-highlight-color: transparent;
-}
-.mc-gallery-btn:active { background: #D6F5E3; }
-
-/* ============================================================================
- * 13. 与客户端 0.4.2 同步的三件套：图标、标签栏、确认弹层
- * ----------------------------------------------------------------------------
- * 客户端这一版把「emoji 图标 + window.confirm」换成了「内联 SVG + 底部弹层」。
- * 这两样都是风格不可控的源头：emoji 在不同设备上形态各异，原生 confirm 在手机上
- * 会把页面顶歪且无法配色。商户端这里用同一套，两端才算真的一致。
- * ==========================================================================*/
-
-/* 13.1 内联图标：尺寸随字走，颜色随 currentColor 走 */
 .mc-icon {
   display: inline-flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; flex: none;
 }
 .mc-icon svg { width: 100%; height: 100%; display: block; }
 
-/* 13.2 底部标签栏：图标在上、文字在下，与客户端 .ct-tabbar 同构 */
+/* ---------------------------------------------------------------- 顶部导航栏 */
+.mc-navbar {
+  position: sticky; top: 0; z-index: 25;
+  height: calc(var(--nav-h) + var(--safe-top));
+  padding: var(--safe-top) 14px 0;
+  display: grid; grid-template-columns: minmax(56px, auto) minmax(0, 1fr) minmax(56px, auto);
+  align-items: center; gap: 6px;
+  background: rgba(255, 255, 255, .96);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(22, 46, 31, .05);
+}
+.mc-navbar-title {
+  margin: 0; text-align: center;
+  font-size: 17px; font-weight: 700; color: var(--c-ink);
+  letter-spacing: .02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mc-nav-left { display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
+.mc-nav-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.mc-nav-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--c-line); background: #fff; color: var(--c-ink);
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0;
+}
+.mc-nav-btn--ghost { border-color: transparent; background: transparent; }
+.mc-nav-pill {
+  height: 30px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--c-line); background: #fff; color: var(--c-ink);
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  white-space: nowrap;
+}
+.mc-nav-pill.is-primary {
+  background: var(--c-brand); border-color: var(--c-brand); color: #fff;
+}
+.mc-nav-pill.is-active {
+  background: var(--mc-green-light); border-color: var(--c-brand); color: var(--mc-green-deep);
+}
+
+/* ---------------------------------------------------------------- 底部五标签栏 */
+.mc-tabbar {
+  height: calc(var(--tab-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: rgba(255, 255, 255, .98);
+  border-top: 1px solid #eceee9;
+  box-shadow: 0 -2px 12px rgba(20, 38, 28, .04);
+}
 .mc-tabbar .fm-tab {
   position: relative;
   gap: 3px;
   font-size: 11px;
-  color: #7C8780;
+  color: #7c8780;
   cursor: pointer;
 }
-.mc-tabbar .fm-tab.active { color: var(--c-brand); font-weight: 700; }
+.mc-tabbar .fm-tab.active {
+  color: var(--c-brand);
+  font-weight: 700;
+}
 .mc-tab-icon {
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   width: 24px; height: 24px;
 }
-.mc-tab-icon .mc-icon { width: 22px; height: 22px; }
+.mc-tab-icon .mc-icon { width: 21px; height: 21px; }
 .mc-tab-badge {
   position: absolute; top: -4px; right: -10px;
   min-width: 16px; height: 16px; padding: 0 4px;
   border-radius: 999px;
   background: var(--c-danger); color: #fff;
   font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-/* 13.3 确认弹层：顶部拖拽条 + 正文，沿用共享层 .fm-sheet 的骨架 */
-.mc-sheet-handle {
-  width: 36px; height: 4px; border-radius: 99px; background: #DDE2DE;
-  margin: -4px auto 12px;
+/* ---------------------------------------------------------------- 通用搜索栏（同客户端点单搜索） */
+.mc-search-wrap {
+  padding: 10px 14px;
+  background: #fff;
 }
-.mc-confirm-body {
-  margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--c-sub);
-  overflow-wrap: anywhere;
+.mc-search-wrap--float {
+  background: transparent;
+  padding: 10px 14px 4px;
+}
+.mc-search-pill {
+  display: flex; align-items: center; gap: 8px;
+  background: #f4f5f4;
+  border-radius: 999px;
+  padding: 6px 10px 6px 14px;
+}
+.mc-search-wrap--float .mc-search-pill {
+  background: #fff;
+  border: 1px solid var(--c-line);
+  box-shadow: var(--mc-shadow-sm);
+}
+.mc-search-pill .mc-icon { color: #8c9690; width: 17px; height: 17px; }
+.mc-search-pill input {
+  flex: 1; min-width: 0; border: none; background: transparent;
+  font-size: 13.5px; color: var(--c-ink); outline: none; height: 28px;
+}
+.mc-search-clear {
+  border: none; background: #dde2de; color: #556059;
+  width: 20px; height: 20px; border-radius: 50%;
+  font-size: 12px; line-height: 1; cursor: pointer; padding: 0; flex: none;
+}
+.mc-search-btn {
+  border: none; background: var(--c-brand); color: #fff;
+  border-radius: 999px; padding: 4px 12px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; flex: none;
 }
 
-/* 13.4 页面容器：给底部标签栏留出安全距离（客户端 .ct-app 同款） */
-.mc-app { min-height: 100vh; display: flex; flex-direction: column; }
-.mc-app .fm-body {
-  flex: 1;
-  padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 16px);
+.mc-section-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 14px 14px 8px;
+}
+.mc-section-head h2 {
+  margin: 0; font-size: 15px; font-weight: 700; color: var(--c-ink);
+}
+.mc-text-btn {
+  border: none; background: transparent; color: var(--c-brand);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px;
 }
 
-/* 13.5 骨架屏与空态跟着暖白底一起调色 */
-.fm-boot { background: var(--c-bg); }
+.mc-stack { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+.mc-stack--block { padding: 10px 14px 12px; }
 
-@media (prefers-reduced-motion: reduce) {
-  .fm-skeleton, .fm-toast, .fm-btn, .mc-tabbar .fm-tab { animation: none !important; transition: none !important; }
-}
-
-/* ============================================================================
- * 14. 页面结构升级：让每一页都有「第一眼能看到的东西」
- * ----------------------------------------------------------------------------
- * 上一节把颜色统一了，但五个页签的骨架还是一张张列表——信息是全的，却不好扫读，
- * 打开首页第一眼看到的是一行行小字。客户端靠「大图 + 色块 + 圆形图标」建立第一
- * 视觉落点，这里按同样的思路补三层结构：
- *   14.1 顶部横幅   概览用：一句话 + 两个大数字 + 一个动作
- *   14.2 指标格     把 5 行小字换成带图标的格子
- *   14.3 横滑榜     热销商品（带配图，可横滑）
- *   14.4 商品网格   商品页两列卡片，配图占主导
- *   14.5 资产卡     会员页顶部的储值/积分总览
- *   14.6 服务入口   更多页的圆形图标入口
- * 全部只用现有接口字段，不新增请求参数、不改后端。
- * ==========================================================================*/
-
-/* ---------------------------------------------------------------- 14.1 牌匾 */
-/* 牌匾直接用设计稿出图（1200×400，原图 2172×724），图片自身带浅色匾托，
-   所以这里不再拼渐变，只负责圆角、裁切和投影。 */
-.mc-hero {
-  margin: 12px 16px 0;
-  border-radius: 18px;
-  overflow: hidden;
-  background: #FFFFFF;
-  box-shadow: 0 8px 22px rgba(24, 78, 49, .16);
-  line-height: 0;                     /* 去掉 img 基线缝，否则底部多 4px 白边 */
-}
-.mc-hero-img { display: block; width: 100%; height: auto; }
-/* 营业时间 / 地址：放在图片外面，避免压住匾额字 */
-.mc-hero-meta {
-  display: flex; flex-wrap: wrap; gap: 4px 14px;
-  margin: 8px 16px 0;
-  font-size: var(--fs-2xs);
+.mc-empty {
+  background: #fff; border-radius: 16px;
+  padding: 40px 20px; text-align: center;
+  box-shadow: var(--mc-shadow-sm);
   color: var(--c-sub);
 }
-.mc-hero-meta span { display: inline-flex; align-items: center; gap: 5px; }
-.mc-hero-meta .mc-icon { width: 13px; height: 13px; }
+.mc-empty .mc-icon { width: 40px; height: 40px; color: #9eb0a5; margin-bottom: 10px; }
+.mc-empty h3 { margin: 0 0 6px; font-size: 15px; color: var(--c-ink); }
+.mc-empty p { margin: 0 0 14px; font-size: 12.5px; }
 
-/* -------------------------------------------------------------- 14.2 指标格 */
-.mc-tiles {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px; padding: 12px 16px 0;
+.mc-sheet-handle {
+  width: 36px; height: 4px; border-radius: 99px; background: #dde2de;
+  margin: -4px auto 12px;
 }
-.mc-tiles--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.mc-tile {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
-  padding: 12px; border: 1.5px solid transparent; border-radius: var(--r-md);
-  background: #FFFFFF; box-shadow: var(--mc-shadow-sm);
-  text-align: left; font: inherit; color: inherit;
+.mc-sheet-foot {
+  position: sticky; bottom: 0; z-index: 2;
+  background: var(--c-card);
+  padding-top: 12px;
+  margin-top: 16px;
+  box-shadow: 0 -10px 14px -10px rgba(20, 40, 30, .14);
 }
-.mc-tile b {
-  font-size: var(--fs-md); font-weight: 700; color: var(--c-ink);
-  font-variant-numeric: tabular-nums; line-height: 1.25;
-}
-.mc-tile b.is-zero { color: var(--c-sub); }
-.mc-tile b.is-hot { color: var(--c-brand-ink); }
-.mc-tile > span:not(.mc-tile-icon) { font-size: var(--fs-2xs); color: var(--c-sub); }
-.mc-tile.is-link { cursor: pointer; transition: transform .16s var(--mc-ease); }
-.mc-tile.is-link:active { transform: scale(.97); }
-.mc-tile.is-on { border-color: var(--c-brand); background: var(--c-brand-soft); }
 
-.mc-block-note { margin-left: 8px; font-size: var(--fs-2xs); font-weight: 400; color: var(--c-sub); }
-
-/* ------------------------------------------------------------ 14.3 横滑榜单 */
-.mc-rail {
-  display: flex; gap: 10px;
-  /* 不用负边距做“出血”：父级没有内边距时负边距会把整页撑宽 16px，
-     手机上表现为可以左右晃一下。改成整宽 + 内边距，卡片照样从 16px 起。 */
-  margin: 0; padding: 2px 16px 8px;
-  overflow-x: auto; scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-.mc-rail::-webkit-scrollbar { display: none; }
-.mc-rail-card {
-  flex: 0 0 132px; scroll-snap-align: start;
-  padding: 8px; border-radius: 14px;
-  background: #FFFFFF; box-shadow: var(--mc-shadow-sm);
-}
-.mc-rail-media {
-  position: relative; width: 100%; aspect-ratio: 4 / 3;
-  border-radius: 10px; overflow: hidden; background: #F2F4F1;
-}
-.mc-rail-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mc-rail-fallback {
-  display: flex; align-items: center; justify-content: center;
-  width: 100%; height: 100%;
-  font-size: 26px; font-weight: 700; color: var(--c-brand-ink); background: var(--c-brand-soft);
-}
-.mc-rail-rank {
-  position: absolute; top: 6px; left: 6px;
-  padding: 1px 6px; border-radius: 999px;
-  background: rgba(24, 34, 28, .74); color: #FFFFFF;
-  font-size: 10px; font-weight: 700; letter-spacing: .02em;
-}
-/* 榜首用金色：金底压白只有 2.6:1，所以文字换成近黑色 */
-.mc-rail-rank.is-top { background: var(--c-gold); color: #241A02; }
-.mc-rail-name {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden; margin: 8px 2px 2px;
-  font-size: var(--fs-xs); font-weight: 600; color: var(--c-ink); line-height: 1.35;
-}
-.mc-rail-meta { margin: 0 2px; font-size: var(--fs-2xs); color: var(--c-sub); }
-
-/* ------------------------------------------------------------ 14.4 商品网格 */
-.mc-goods-grid {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
-}
-.mc-pcard {
-  display: flex; flex-direction: column; overflow: hidden;
-  border-radius: var(--r-md); background: #FFFFFF; box-shadow: var(--mc-shadow-sm);
-}
-.mc-pcard-media {
-  position: relative; width: 100%; aspect-ratio: 1 / 1;
-  background: #F2F4F1; overflow: hidden;
-}
-.mc-pcard-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mc-pcard-empty {
-  display: flex; align-items: center; justify-content: center;
-  width: 100%; height: 100%; color: #B9C3BC;
-}
-.mc-pcard-empty .mc-icon { width: 28px; height: 28px; }
-.mc-pcard-state {
-  position: absolute; top: 8px; left: 8px;
-  padding: 2px 8px; border-radius: 999px;
-  font-size: 10px; font-weight: 700; letter-spacing: .02em;
-}
-.mc-pcard-state.is-on { background: rgba(255,255,255,.94); color: var(--c-brand-ink); }
-.mc-pcard-state.is-off { background: rgba(24,34,28,.72); color: #FFFFFF; }
-.mc-pcard-stock {
-  position: absolute; right: 8px; bottom: 8px;
-  padding: 2px 8px; border-radius: 999px;
-  background: var(--c-warn-soft); color: var(--c-warn-ink);
-  font-size: 10px; font-weight: 700;
-}
-.mc-pcard-stock.is-out { background: var(--c-danger-soft); color: var(--c-danger-ink); }
-.mc-pcard-body { display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 8px; flex: 1; }
-.mc-pcard-name {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden; margin: 0;
-  font-size: var(--fs-sm); font-weight: 600; line-height: 1.35; color: var(--c-ink);
-}
-.mc-pcard-meta {
-  margin: 0; font-size: var(--fs-2xs); color: var(--c-sub);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.mc-pcard-price {
-  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
-  margin-top: auto; padding-top: 4px;
-}
-.mc-pcard-price b {
-  font-size: var(--fs-md); font-weight: 700; color: var(--c-brand-ink);
-  font-variant-numeric: tabular-nums;
-}
-.mc-pcard-price s { font-size: var(--fs-2xs); color: #9AA49D; }
-.mc-pcard-left { margin-left: auto; font-size: var(--fs-2xs); color: var(--c-sub); }
-.mc-pcard-actions {
-  display: flex; gap: 6px; margin-top: 6px;
-  padding-top: 8px; border-top: 1px solid var(--c-line);
-}
-.mc-mini-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  flex: 1; min-height: 34px; padding: 0 6px;
-  border: 0; border-radius: 10px;
-  background: #F4F6F3; color: var(--c-ink);
-  font-size: var(--fs-2xs); font-weight: 600; cursor: pointer;
-  transition: background .16s var(--mc-ease);
-}
-.mc-mini-btn .mc-icon { width: 15px; height: 15px; }
-.mc-mini-btn:active { background: #E7ECE6; }
-.mc-mini-btn.is-danger { background: var(--c-danger-soft); color: var(--c-danger-ink); flex: 0 0 34px; }
-.mc-mini-btn.is-danger:active { background: #FBE2DC; }
-
-/* -------------------------------------------------------------- 14.5 资产卡 */
-.mc-walletcard {
-  margin: 12px 16px 0; padding: 16px 18px;
-  border-radius: var(--r-md);
-  background: linear-gradient(125deg, #174C2F 0%, #1E5E3A 52%, #266F44 100%);
-  color: #FFFFFF; box-shadow: 0 8px 24px rgba(23, 76, 47, .22);
-}
-.mc-walletcard-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.mc-walletcard-label {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: var(--fs-xs); font-weight: 600; color: rgba(255,255,255,.9);
-}
-.mc-walletcard-label .mc-icon { width: 15px; height: 15px; }
-.mc-walletcard-count { font-size: var(--fs-2xs); color: rgba(255,255,255,.82); }
-.mc-walletcard-nums { display: flex; align-items: flex-end; gap: 12px; margin-top: 14px; }
-.mc-walletcard-nums > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.mc-walletcard-nums b {
-  font-size: var(--fs-md); font-weight: 700; color: #FFFFFF;
-  font-variant-numeric: tabular-nums; line-height: 1.2;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.mc-walletcard-nums span { font-size: var(--fs-2xs); color: rgba(255,255,255,.82); }
-.mc-walletcard-divider { width: 1px; height: 26px; background: rgba(255,255,255,.22); margin-bottom: 3px; }
-
-/* ------------------------------------------------------------ 14.6 服务入口 */
-.mc-services {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
-}
-.mc-svc {
+/* ================================================================ 1. 经营概览（同客户端首页风格） */
+.mc-store-hero {
   position: relative;
-  display: flex; flex-direction: column; align-items: center; gap: 5px;
-  padding: 14px 8px 12px;
-  border: 1.5px solid transparent; border-radius: var(--r-md);
-  background: #FFFFFF; box-shadow: var(--mc-shadow-sm);
-  font: inherit; color: inherit; cursor: pointer;
-  transition: transform .16s var(--mc-ease);
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #1b4d32 url('./assets/store-hero.jpg?v=1') center / cover no-repeat;
+  overflow: hidden;
 }
-.mc-svc:active { transform: scale(.97); }
-.mc-svc-icon {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 42px; height: 42px; border-radius: 50%;
-  background: var(--c-brand-soft); color: var(--c-brand);
+.mc-store-hero::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: 0; height: 36px;
+  background: linear-gradient(to bottom, transparent, rgba(246, 246, 242, .45));
 }
-.mc-svc-icon .mc-icon { width: 20px; height: 20px; }
-.mc-svc b { font-size: var(--fs-xs); font-weight: 600; color: var(--c-ink); }
-.mc-svc-count {
-  position: absolute; top: 10px; right: 12px;
+
+.mc-home-stack {
+  position: relative; z-index: 2;
+  padding: 0 14px;
+  margin-top: -18px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+/* 悬浮双入口卡（同客户端「到店自提 | 门店地址」） */
+.mc-action-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: var(--mc-shadow-md);
+  display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  align-items: center;
+  padding: 18px 8px;
+}
+.mc-action-divider { width: 1px; height: 48px; background: #edf0ec; }
+.mc-action-item {
+  border: none; background: transparent; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 4px 8px; text-align: center; min-width: 0;
+}
+.mc-action-icon {
+  position: relative;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--mc-green-light);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--mc-green-deep);
+}
+.mc-action-icon .mc-icon { width: 23px; height: 23px; }
+.mc-action-badge {
+  position: absolute; top: -3px; right: -4px;
   min-width: 18px; height: 18px; padding: 0 5px;
-  border-radius: 999px; background: #EDF0EC; color: var(--c-sub);
-  font-size: 10px; font-weight: 700; line-height: 18px; text-align: center;
-}
-.mc-svc.is-on { border-color: var(--c-brand); background: #F4FAF6; }
-.mc-svc.is-on .mc-svc-icon { background: var(--c-brand); color: #FFFFFF; }
-.mc-svc.is-on b { color: var(--c-brand-ink); }
-.mc-svc.is-on .mc-svc-count { background: var(--c-brand-soft); color: var(--c-brand-ink); }
-
-/* 窄屏（≤360px）时两列商品卡会挤，把内边距收一点 */
-@media (max-width: 360px) {
-  .mc-pcard-body { padding: 8px 8px 6px; }
-  .mc-pcard-name { font-size: var(--fs-xs); }
-  .mc-mini-btn { min-height: 32px; }
-  .mc-rail-card { flex-basis: 118px; }
-}
-
-/* ============================================================================
-   15) 门店口径改版（第 46 轮）
-   工作台：牌匾 → 今日四项 → 订单提醒横幅 → 快捷功能
-   新增：订单页标签红点、门店管理页
-   ==========================================================================*/
-
-/* ---------------------------------------------------------------- 15.1 四项数据 */
-.mc-tiles--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.mc-tiles--4 .mc-tile { align-items: center; text-align: center; padding: 10px 6px; }
-.mc-tiles--4 .mc-tile b { font-size: var(--fs-md); }
-.mc-tiles--4 .mc-tile > span:not(.mc-tile-icon) { font-size: 10px; letter-spacing: 0; }
-/* 待制作的红标数字：只让数字变红，不用整块红底，免得整屏都是告警色 */
-.mc-tile b.is-danger { color: #C0392B; }
-
-/* ---------------------------------------------------------------- 15.2 订单提醒横幅 */
-.mc-alert {
-  display: flex; align-items: center; gap: 9px;
-  margin: 12px 16px 0; padding: 11px 12px;
-  border-radius: var(--r-md);
-  background: #FFF6E8; border: 1px solid #F3DDBB;
-}
-.mc-alert-icon {
-  flex: none; width: 26px; height: 26px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: #F6C77A; color: #6B4A12;
-}
-.mc-alert-icon .mc-icon { width: 15px; height: 15px; }
-.mc-alert-text {
-  flex: 1; min-width: 0; margin: 0;
-  font-size: var(--fs-xs); line-height: 1.45; color: #6B4A12;
-}
-.mc-alert-btn {
-  flex: none; min-height: 30px; padding: 0 12px;
-  border: 0; border-radius: var(--r-pill);
-  background: var(--c-brand); color: #FFFFFF;
-  font-size: var(--fs-xs); font-weight: 700; cursor: pointer;
-  transition: background .16s var(--mc-ease);
-}
-.mc-alert-btn:active { background: var(--c-brand-ink); }
-.mc-alert.is-clear { background: #F1F7F2; border-color: #D7E7DB; }
-.mc-alert.is-clear .mc-alert-text { color: var(--c-sub); }
-.mc-alert.is-clear .mc-alert-icon { background: var(--c-brand-soft); color: var(--c-brand-ink); }
-
-/* ---------------------------------------------------------------- 15.3 订单页标签红点 */
-.mc-chip-badge {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 16px; height: 16px; margin-left: 4px; padding: 0 4px;
-  border-radius: 999px;
-  background: #C0392B; color: #FFFFFF;
-  font-size: 10px; font-weight: 700; line-height: 1;
+  border-radius: 999px; background: var(--c-danger); color: #fff;
+  font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.mc-order-time {
-  margin: 4px 0 0;
-  font-size: var(--fs-2xs); color: var(--c-sub);
+.mc-action-title {
+  position: relative;
+  font-size: 16px; font-weight: 700; color: var(--c-ink); line-height: 1.25;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.mc-action-chevron {
+  position: absolute;
+  left: calc(100% + 3px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px; height: 15px; color: #5b6760;
+}
+.mc-action-sub { font-size: 12px; color: var(--c-sub); line-height: 1.3; }
+
+/* 四格核心经营指标卡（同客户端四格卡片视觉节奏） */
+.mc-kpi-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: var(--mc-shadow-sm);
+  padding: 15px 8px 13px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+}
+.mc-kpi-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  text-align: center; min-width: 0;
+}
+.mc-kpi-num {
+  font-size: 16.5px; font-weight: 800; color: var(--mc-green-deep);
+  line-height: 1.2; font-variant-numeric: tabular-nums;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mc-kpi-num.is-zero { color: #9ea8a2; }
+.mc-kpi-label { font-size: 12px; font-weight: 600; color: var(--c-ink); white-space: nowrap; }
+.mc-kpi-bar {
+  width: 16px; height: 2.5px; border-radius: 99px;
+  background: var(--c-brand); opacity: .75;
+}
+
+/* 深绿主推横幅卡（同客户端「积分好礼」深绿渐变 + 礼盒实拍图） */
+.mc-promo-banner {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(125deg, #174c2f 0%, #236d43 58%, #2e8451 100%);
+  color: #fff;
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: 126px;
+  box-shadow: var(--mc-shadow-md);
+  cursor: pointer;
+  border: none; text-align: left; padding: 0; width: 100%;
+}
+.mc-promo-copy { padding: 16px 8px 16px 18px; position: relative; z-index: 2; min-width: 0; }
+.mc-promo-copy h2 { margin: 0 0 5px; font-size: 19px; font-weight: 800; letter-spacing: .02em; }
+.mc-promo-copy p { margin: 0 0 12px; font-size: 12px; color: rgba(255, 255, 255, .86); line-height: 1.45; }
+.mc-promo-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 5px 12px; border-radius: 999px;
+  background: #fff; color: var(--mc-green-deep);
+  font-size: 12px; font-weight: 700;
+}
+.mc-promo-photo {
+  height: 100%; min-height: 126px;
+  background: url('./assets/gift-banner.jpg?v=1') center / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent 0%, #000 18%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%);
+}
+
+/* VIP 会员储值汇总条（同客户端倾斜 VIP 绿卡） */
+.mc-vip-card {
+  width: 100%; border: none; text-align: left; cursor: pointer;
+  background: linear-gradient(90deg, #fafbf8 0%, #ffffff 55%, #f4f9f5 100%);
+  border-radius: 16px;
+  box-shadow: var(--mc-shadow-sm);
+  padding: 13px 14px;
+  display: flex; align-items: center; gap: 14px;
+}
+.mc-vip-badge {
+  width: 70px; height: 44px; border-radius: 10px; flex: none;
+  background: linear-gradient(135deg, #277848, #4ca66b);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  font-weight: 800; font-size: 14.5px; letter-spacing: .05em;
+  transform: rotate(-4deg);
+  box-shadow: 0 4px 10px rgba(31, 111, 67, .24);
+}
+.mc-vip-main { flex: 1; min-width: 0; }
+.mc-vip-main b { display: block; font-size: 15px; color: var(--c-ink); margin-bottom: 2px; }
+.mc-vip-main span {
+  display: block; font-size: 12px; color: var(--c-sub);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-
-/* ---------------------------------------------------------------- 15.4 门店管理页 */
-.mc-storecard {
-  display: flex; align-items: flex-start; gap: 11px;
-  margin: 12px 16px 0; padding: 14px;
-  border-radius: var(--r-md);
-  background: var(--c-card); box-shadow: var(--mc-shadow-sm);
+.mc-vip-go {
+  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  background: var(--c-brand); color: #fff;
+  display: flex; align-items: center; justify-content: center;
 }
-.mc-storecard-logo {
-  flex: none; width: 44px; height: 44px; border-radius: 14px;
+
+/* 7天/30天 切换胶囊 */
+.mc-seg-mini {
+  display: inline-flex; padding: 2px; gap: 2px;
+  background: #e9ede8; border-radius: 999px;
+}
+.mc-seg-mini button {
+  border: none; background: transparent; border-radius: 999px;
+  padding: 4px 11px; font-size: 12px; font-weight: 600; color: var(--c-sub);
+  cursor: pointer;
+}
+.mc-seg-mini button.is-on {
+  background: #fff; color: var(--mc-green-deep);
+  box-shadow: 0 1px 3px rgba(22, 46, 31, .1);
+}
+
+/* 营收趋势柱状图 */
+.mc-trend {
+  display: flex; align-items: flex-end; gap: 6px;
+  height: 118px; padding-top: 8px;
+}
+.mc-trend--dense { gap: 2px; }
+.mc-trend-col {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.mc-trend-track {
+  width: 100%; height: 84px;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.mc-trend-bar {
+  width: 100%; max-width: 24px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--mc-green-mid) 0%, var(--mc-green-deep) 100%);
+  transition: height .22s ease;
+}
+.mc-trend--dense .mc-trend-bar { max-width: none; border-radius: 3px 3px 1px 1px; }
+.mc-trend-x {
+  height: 14px;
+  font-size: 10.5px; color: var(--c-sub); line-height: 14px;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.mc-trend-foot {
+  margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--c-line);
+  font-size: 12px; color: var(--c-sub);
+}
+
+.mc-rank {
+  width: 24px; height: 24px; border-radius: 8px; flex: none;
+  background: #eef2ee; color: var(--c-sub);
+  font-size: 12px; font-weight: 800;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--c-brand-soft); color: var(--c-brand);
+  font-variant-numeric: tabular-nums;
 }
-.mc-storecard-logo .mc-icon { width: 22px; height: 22px; }
-.mc-storecard-main { flex: 1; min-width: 0; }
-.mc-storecard-name { display: block; font-size: var(--fs-sm); font-weight: 700; line-height: 1.35; color: var(--c-ink); }
-.mc-storecard-line {
-  display: flex; align-items: center; gap: 5px;
-  margin: 4px 0 0;
-  font-size: var(--fs-2xs); color: var(--c-sub);
-}
-.mc-storecard-line .mc-icon { width: 13px; height: 13px; flex: none; }
-.mc-storecard-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mc-storecard-edit {
-  flex: none; min-height: 28px; padding: 0 10px;
-  border: 1px solid var(--c-line); border-radius: var(--r-pill);
-  background: #FFFFFF; color: var(--c-brand-ink);
-  font-size: var(--fs-2xs); font-weight: 600; cursor: pointer;
-}
+.mc-rank.is-top { background: var(--mc-green-light); color: var(--mc-green-deep); }
 
-/* 订单状态快捷栏：横排四个图标入口 */
-.mc-shortcuts {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
-  margin: 12px 16px 0;
+/* ================================================================ 2. 预约订单 */
+.mc-order-shortcuts {
+  margin: 10px 14px 4px;
+  background: #fff; border-radius: 16px;
+  padding: 12px 6px;
+  box-shadow: var(--mc-shadow-sm);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .mc-shortcut {
-  position: relative;
+  border: none; background: transparent; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 5px;
-  padding: 11px 4px 9px;
-  border: 0; border-radius: var(--r-md);
-  background: #FFFFFF; box-shadow: var(--mc-shadow-sm);
-  font: inherit; color: inherit; cursor: pointer;
-  transition: transform .16s var(--mc-ease);
+  padding: 4px 2px; color: var(--c-sub);
+  border-radius: 10px;
 }
-.mc-shortcut:active { transform: scale(.97); }
-.mc-shortcut-icon {
-  width: 34px; height: 34px; border-radius: 12px;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--c-brand-soft); color: var(--c-brand);
+.mc-shortcut .mc-icon { width: 22px; height: 22px; color: #5c6860; }
+.mc-shortcut span { font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.mc-shortcut.is-on { background: var(--mc-green-light); color: var(--mc-green-deep); }
+.mc-shortcut.is-on .mc-icon { color: var(--mc-green-deep); }
+.mc-shortcut.is-on span { font-weight: 700; }
+
+.mc-batch-bar {
+  position: sticky; top: calc(var(--nav-h) + var(--safe-top)); z-index: 19;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  background: var(--mc-green-light);
+  border-bottom: 1px solid #d5e8dc;
 }
-.mc-shortcut-icon .mc-icon { width: 18px; height: 18px; }
-.mc-shortcut b { font-size: 11px; font-weight: 600; color: var(--c-ink); }
-.mc-shortcut-num {
-  position: absolute; top: 6px; right: 8px;
-  min-width: 15px; height: 15px; padding: 0 4px;
-  display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 999px;
-  background: var(--c-brand-soft); color: var(--c-brand-ink);
-  font-size: 9px; font-style: normal; font-weight: 700; line-height: 1;
+.mc-batch-count {
+  flex: 1; font-size: 13px; font-weight: 600; color: var(--mc-green-deep);
   font-variant-numeric: tabular-nums;
 }
-.mc-shortcut-num.is-hot { background: #C0392B; color: #FFFFFF; }
+.mc-daterow {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 14px 4px;
+}
+.mc-daterow .fm-input { flex: 1; min-height: 38px; padding: 6px 10px; font-size: 13px; }
+.mc-daterow-sep { font-size: 12px; color: var(--c-sub); flex: none; }
 
-.mc-store-tip { margin-top: 18px; }
+.mc-group {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 12px 2px 8px;
+}
+.mc-group:first-child { margin-top: 0; }
+.mc-group-label { font-size: 12.5px; font-weight: 700; color: var(--c-sub); }
+.mc-group-count { font-size: 11.5px; color: #8c9690; font-variant-numeric: tabular-nums; }
 
-@media (max-width: 360px) {
-  .mc-tiles--4 .mc-tile b { font-size: var(--fs-sm); }
-  .mc-shortcut b { font-size: 10px; }
-  .mc-alert { flex-wrap: wrap; }
-  .mc-alert-btn { margin-left: auto; }
+.mc-order { cursor: pointer; transition: transform .12s; }
+.mc-order:active { transform: scale(.99); }
+.mc-card--picked { box-shadow: inset 0 0 0 2px var(--c-brand), var(--mc-shadow-sm); }
+.mc-order-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-bottom: 10px; border-bottom: 1px solid #f2f4f1; margin-bottom: 10px;
+}
+.mc-pick {
+  flex: none; width: 20px; height: 20px; border-radius: 6px;
+  border: 2px solid #cfd8d2; background: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; color: #fff;
+}
+.mc-pick.is-on { background: var(--c-brand); border-color: var(--c-brand); }
+.mc-order-no {
+  flex: 1; min-width: 0; overflow-wrap: anywhere;
+  font-size: 12px; font-weight: 600; color: var(--c-sub);
+  font-family: ui-monospace, Consolas, monospace;
+}
+.mc-order-name {
+  margin: 0 0 4px; font-size: 15.5px; font-weight: 700; color: var(--c-ink);
+  display: flex; align-items: baseline; gap: 6px;
+}
+.mc-order-qty { font-size: 13.5px; font-weight: 500; color: var(--c-sub); }
+.mc-order-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--c-sub); }
+.mc-order-when { color: var(--c-ink); font-weight: 600; }
+.mc-order-foot {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  margin-top: 12px; padding-top: 12px;
+  border-top: 1px dashed var(--c-line);
+}
+.mc-order-price {
+  font-size: 17px; font-weight: 800; color: var(--mc-green-deep);
+  font-variant-numeric: tabular-nums;
+}
+.mc-order-actions { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+
+/* ================================================================ 3. 商品管理（同客户端点单页左右分栏） */
+.mc-goods-page { background: #fff; min-height: calc(100dvh - var(--tab-h)); }
+
+.mc-dark-bar {
+  background: #1a241e;
+  color: #fff;
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  font-size: 12.5px; font-weight: 600; letter-spacing: .03em;
+  padding: 8px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mc-dark-bar em { font-style: normal; color: #7de0a5; font-weight: 800; margin: 0 2px; }
+.mc-dark-bar em.is-warn { color: #ffad66; }
+
+.mc-split {
+  display: grid; grid-template-columns: 86px minmax(0, 1fr);
+  border-top: 1px solid #eef0ec;
+  min-height: calc(100dvh - 180px);
+  background: #fff;
+}
+.mc-sidebar {
+  background: #f6f7f6;
+  border-right: 1px solid #eef0ec;
+  display: flex; flex-direction: column;
+}
+.mc-side-item {
+  position: relative;
+  border: none; background: transparent; cursor: pointer;
+  padding: 14px 6px;
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: #5c6760; font-size: 12.5px; line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.mc-side-item.active {
+  background: #fff;
+  color: var(--mc-green-deep);
+  font-weight: 700;
+}
+.mc-side-item.active::before {
+  content: '';
+  position: absolute; left: 0; top: 12px; bottom: 12px;
+  width: 3.5px; border-radius: 0 4px 4px 0;
+  background: var(--c-brand);
+}
+.mc-side-sub { font-size: 10.5px; color: #9aa49d; font-weight: 400; }
+
+.mc-pane { min-width: 0; padding: 10px 12px 24px; display: flex; flex-direction: column; gap: 14px; }
+.mc-menu-item {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f3f0;
+}
+.mc-menu-item:last-child { border-bottom: none; padding-bottom: 0; }
+.mc-menu-top { display: flex; gap: 10px; align-items: flex-start; }
+.mc-menu-thumb {
+  position: relative;
+  width: 80px; height: 80px; flex: none;
+  border-radius: 10px; overflow: hidden;
+  background: #f2f4f1;
+}
+.mc-menu-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mc-goods-img--empty {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 11px; color: #95a099; background: #f1f4f0;
+}
+.mc-status-mask {
+  position: absolute; inset: 0; z-index: 2;
+  background: rgba(20, 26, 22, .56);
+  color: #fff; font-size: 12.5px; font-weight: 700; letter-spacing: .08em;
+  display: flex; align-items: center; justify-content: center;
+}
+.mc-menu-info { flex: 1; min-width: 0; }
+.mc-menu-info h3 {
+  margin: 0 0 3px; font-size: 14.5px; font-weight: 700; color: var(--c-ink);
+  overflow-wrap: anywhere; line-height: 1.3;
+}
+.mc-menu-meta { margin: 0 0 5px; font-size: 11.5px; color: var(--c-sub); font-variant-numeric: tabular-nums; }
+.mc-menu-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.mc-goods-price {
+  font-size: 15.5px; font-weight: 800; color: var(--mc-green-deep);
+  font-variant-numeric: tabular-nums;
+}
+.mc-stock {
+  padding: 1px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 600;
+  background: #eff2ef; color: var(--c-sub);
+  font-variant-numeric: tabular-nums;
+}
+.mc-stock.is-low { background: var(--c-warn-soft); color: var(--c-warn); }
+.mc-stock.is-out { background: var(--c-danger-soft); color: var(--c-danger); }
+
+.mc-menu-actions {
+  display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; flex-wrap: wrap;
+}
+.mc-mini-btn {
+  height: 28px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--c-line); background: #fff; color: var(--c-ink);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.mc-mini-btn.is-green {
+  border-color: transparent; background: var(--mc-green-light); color: var(--mc-green-deep);
+}
+.mc-mini-btn.is-danger {
+  border-color: transparent; background: var(--c-danger-soft); color: var(--c-danger);
+}
+
+/* 商品表单与 6 图集 */
+.mc-req { color: var(--c-danger); font-style: normal; margin-left: 2px; }
+.mc-label-note { margin-left: 6px; font-size: 11.5px; color: var(--c-sub); font-weight: 400; }
+.mc-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mc-form-error { margin: 4px 0 0; font-size: 12px; color: var(--c-danger); }
+.mc-hint { margin: 4px 0 0; font-size: 12px; color: var(--c-sub); }
+.mc-file { display: none; }
+
+.mc-gallery {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin-bottom: 10px;
+}
+.mc-gallery-item {
+  position: relative; aspect-ratio: 1 / 1;
+  border-radius: 12px; overflow: hidden;
+  background: #f1f4f0; border: 1px solid var(--c-line);
+}
+.mc-gallery-item img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.mc-gallery-cover {
+  position: absolute; left: 5px; top: 5px;
+  padding: 2px 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 700;
+  color: #fff; background: var(--c-brand);
+}
+.mc-gallery-del {
+  position: absolute; right: 4px; top: 4px;
+  width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; line-height: 1; color: #fff;
+  background: rgba(24, 34, 28, .62); cursor: pointer;
+}
+.mc-gallery-add {
+  aspect-ratio: 1 / 1; border-radius: 12px;
+  border: 1.5px dashed #cad4cd; background: #fafbf9;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+}
+.mc-gallery-add-hint { font-size: 11px; color: var(--c-sub); }
+.mc-gallery-add-btns { display: flex; gap: 4px; }
+.mc-gallery-btn {
+  padding: 4px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600;
+  color: var(--mc-green-deep); background: var(--mc-green-light);
+  cursor: pointer; white-space: nowrap;
+}
+
+/* ================================================================ 4. 会员管理 */
+.mc-member-head { display: flex; align-items: center; gap: 12px; }
+.mc-avatar {
+  width: 46px; height: 46px; flex: none; border-radius: 50%;
+  background: linear-gradient(135deg, var(--mc-green-deep), var(--mc-green-mid));
+  color: #fff; font-size: 18px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+.mc-member-id { flex: 1; min-width: 0; }
+.mc-member-id b { display: block; font-size: 15.5px; font-weight: 700; overflow-wrap: anywhere; }
+.mc-member-phone { margin: 2px 0 0; font-size: 12.5px; color: var(--c-sub); font-variant-numeric: tabular-nums; }
+.mc-member-money { text-align: right; display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.mc-member-balance { font-size: 16.5px; font-weight: 800; color: var(--mc-green-deep); font-variant-numeric: tabular-nums; }
+.mc-member-points {
+  margin-top: 3px; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600;
+  background: var(--c-warn-soft); color: var(--c-warn);
+  font-variant-numeric: tabular-nums;
+}
+.mc-member-stats {
+  display: flex; gap: 16px;
+  margin-top: 12px; padding-top: 10px;
+  border-top: 1px solid #f2f4f1;
+  font-size: 12.5px; color: var(--c-sub);
+}
+.mc-member-stats b { color: var(--c-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mc-member-actions {
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin-top: 12px; padding-top: 12px;
+  border-top: 1px dashed var(--c-line);
+}
+
+.mc-wallet-box {
+  display: grid; grid-template-columns: 1fr 1px 1fr; align-items: center;
+  background: #f6f8f6; border-radius: 14px; padding: 14px 8px; margin-bottom: 14px;
+}
+.mc-wallet-cell { text-align: center; }
+.mc-wallet-cell span { display: block; font-size: 12px; color: var(--c-sub); margin-bottom: 2px; }
+.mc-wallet-cell b { font-size: 20px; font-weight: 800; color: var(--mc-green-deep); font-variant-numeric: tabular-nums; }
+.mc-summary-divider { width: 1px; height: 28px; background: #e3e8e4; }
+
+.mc-up { color: var(--c-leaf); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mc-down { color: var(--c-danger); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ================================================================ 5. 门店管理（同客户端会员中心风格） */
+.mc-me-top {
+  background: #fff;
+  padding: 14px 16px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.mc-me-user { flex: 1; min-width: 0; }
+.mc-me-user b { display: block; font-size: 16px; color: var(--c-ink); }
+.mc-me-user span { font-size: 12.5px; color: var(--c-sub); font-variant-numeric: tabular-nums; }
+.mc-role-chip {
+  padding: 3px 10px; border-radius: 999px; flex: none;
+  background: var(--mc-green-light); color: var(--mc-green-deep);
+  font-size: 11.5px; font-weight: 700;
+}
+
+.mc-me-store-card {
+  border-radius: 16px; overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: #1b4d32 url('./assets/store-hero.jpg?v=1') center / cover no-repeat;
+  box-shadow: var(--mc-shadow-sm);
+}
+
+/* 门店快捷服务（同客户端「我的服务」黑圆白图标网格） */
+.mc-services-card {
+  background: #fff; border-radius: 16px;
+  padding: 15px 12px 16px;
+  box-shadow: var(--mc-shadow-sm);
+}
+.mc-services-title {
+  margin: 0 0 14px 4px; font-size: 14px; font-weight: 600; color: var(--c-sub);
+}
+.mc-services-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 6px;
+}
+.mc-service-item {
+  border: none; background: transparent; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0;
+  min-width: 0;
+}
+.mc-service-circle {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: #1a241e; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+}
+.mc-service-circle .mc-icon { width: 21px; height: 21px; color: #fff; }
+.mc-service-item > span:last-child { font-size: 12px; color: var(--c-ink); font-weight: 500; white-space: nowrap; }
+
+.mc-seg-bar {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  background: #e9ede8; border-radius: 12px; padding: 4px;
+}
+.mc-seg-tab {
+  border: none; background: transparent; border-radius: 9px;
+  padding: 8px 4px; font-size: 13px; font-weight: 600; color: var(--c-sub);
+  cursor: pointer; white-space: nowrap;
+}
+.mc-seg-tab.is-on {
+  background: #fff; color: var(--mc-green-deep);
+  box-shadow: 0 1px 4px rgba(22, 46, 31, .08);
+}
+
+.mc-notice-title { display: block; font-size: 15px; font-weight: 700; color: var(--c-ink); }
+.mc-notice-body { margin: 6px 0 0; font-size: 13.5px; color: #46504a; line-height: 1.55; }
+.mc-notice-date { margin: 8px 0 0; font-size: 11.5px; color: var(--c-sub); font-variant-numeric: tabular-nums; }
+.mc-card-actions {
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--c-line);
+}
+
+.mc-prize-row { flex-wrap: wrap; }
+.mc-thumb--empty {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; color: var(--mc-green-deep);
+  background: var(--mc-green-light);
+}
+.mc-row-actions {
+  flex-basis: 100%; display: flex; justify-content: flex-end; gap: 8px;
+  padding-top: 10px; border-top: 1px dashed var(--c-line); margin-top: 6px;
+}
+
+.mc-exchange-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.mc-exchange-head b { font-size: 15px; color: var(--c-ink); }
+
+/* ================================================================ 6. 登录页（带门店头图呼应品牌） */
+.mc-auth-hero {
+  width: 100%; aspect-ratio: 16 / 9;
+  background: #1b4d32 url('./assets/store-hero.jpg?v=1') center / cover no-repeat;
+  position: relative;
+}
+.mc-auth-hero::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: 0; height: 42px;
+  background: linear-gradient(to bottom, transparent, var(--c-bg));
+}
+.mc-auth { padding: 8px 20px 32px; position: relative; z-index: 2; margin-top: -12px; }
+.mc-auth-card {
+  background: #fff; border-radius: 18px; padding: 22px 18px 20px;
+  box-shadow: var(--mc-shadow-md);
+}
+.mc-auth-eyebrow {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  background: var(--mc-green-light); color: var(--mc-green-deep);
+  font-size: 11.5px; font-weight: 700; margin-bottom: 8px;
+}
+.mc-auth h1 { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: var(--c-ink); }
+.mc-auth-sub { margin: 0 0 18px; font-size: 13px; color: var(--c-sub); line-height: 1.5; }
+.mc-password { display: flex; gap: 8px; }
+.mc-password .fm-input { flex: 1; }
+.mc-password button {
+  flex: none; border: 1px solid var(--c-line); background: #fff; border-radius: 10px;
+  padding: 0 12px; font-size: 13px; color: var(--c-sub); cursor: pointer;
+}
+.mc-demo {
+  margin-top: 16px; padding: 12px 14px; border-radius: 14px;
+  background: #fff; border: 1px dashed #cfd9d2; font-size: 13px; color: var(--c-sub);
+}
+.mc-demo summary { cursor: pointer; font-weight: 600; color: var(--c-ink); }
+.mc-demo p { margin: 8px 0; font-family: ui-monospace, Consolas, monospace; }
+
+/* ================================================================ 桌面端手机框 & 窄屏适配 */
+@media (min-width: 600px) {
+  body.mc-theme {
+    background: radial-gradient(120% 90% at 50% 0%, #eff3ee 0%, #e1e8e2 65%, #d8e0d9 100%);
+    background-attachment: fixed;
+  }
+  .mc-app {
+    box-shadow: 0 20px 56px rgba(20, 42, 30, .16), 0 0 0 1px rgba(22, 46, 31, .06);
+  }
+}
+
+@media (max-width: 359px) {
+  .mc-split { grid-template-columns: 72px minmax(0, 1fr); }
+  .mc-menu-thumb { width: 68px; height: 68px; }
+  .mc-kpi-num { font-size: 14.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-skeleton, .fm-toast, .fm-btn, .mc-order, .mc-trend-bar {
+    animation: none !important; transition: none !important;
+  }
 }
