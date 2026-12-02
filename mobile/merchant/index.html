@@ -18,6 +18,15 @@
   <div id="app"><div class="fm-app"><div class="fm-boot">正在加载商户工作台…</div></div></div>
   <script src="{% static 'vendor/vue.global.prod.js' %}"></script>
   <script src="{% static 'shared/api.js' %}?v={% now 'U' %}"></script>
+  {% comment %}
+    图片这类素材的地址交给模板生成，app.js 里不写死 /static/ 前缀——
+    部署时 STATIC_URL 一改，前端不用跟着改。
+  {% endcomment %}
+  <script>
+    window.FM_ASSET = {
+      plaque: "{% static 'merchant/img/plaque.jpg' %}?v={% now 'U' %}"
+    };
+  </script>
   <script src="{% static 'merchant/app.js' %}?v={% now 'U' %}"></script>
 </body>
 </html>
