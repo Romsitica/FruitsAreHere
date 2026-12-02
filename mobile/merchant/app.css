@@ -905,3 +905,140 @@ body.mc-theme {
     animation: none !important; transition: none !important;
   }
 }
+
+/* ---------------------------------------------------------------- 登录：密码 / 验证码双模式
+   新增小字统一用 #5f6a63（白底 5.63:1、暖灰底 5.02:1），不用 --c-sub 的 #747f78（白底 4.16:1，
+   低于 AA 对正文的要求）。 */
+.mc-auth-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 16px;
+  background: var(--c-bg);
+  border-radius: 12px;
+}
+
+.mc-auth-tab {
+  flex: 1;
+  padding: 9px 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #5f6a63;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+
+.mc-auth-tab.is-on {
+  background: var(--c-card);
+  color: var(--c-brand-dark);
+  box-shadow: 0 1px 3px rgba(24, 78, 49, .14);
+}
+
+.mc-auth-tab:focus-visible {
+  outline: 2px solid var(--c-brand);
+  outline-offset: 1px;
+}
+
+.mc-auth-code {
+  display: flex;
+  gap: 8px;
+}
+
+.mc-auth-code .fm-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.mc-auth-code-btn {
+  flex: 0 0 auto;
+  min-width: 92px;
+  padding: 0 12px;
+  border: 1px solid var(--c-brand);
+  border-radius: 10px;
+  background: var(--c-brand-soft);
+  color: var(--c-brand-dark);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .18s ease, color .18s ease;
+}
+
+.mc-auth-code-btn:disabled {
+  border-color: var(--c-line);
+  background: var(--c-bg);
+  color: #5f6a63;
+  cursor: not-allowed;
+}
+
+.mc-auth-hint {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #5f6a63;
+}
+
+.mc-auth-apply {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--c-line);
+}
+
+.mc-auth-apply-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-brand-dark);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.mc-auth-chevron {
+  font-size: 16px;
+  line-height: 1;
+  transition: transform .18s ease;
+}
+
+.mc-auth-apply.is-open .mc-auth-chevron {
+  transform: rotate(90deg);
+}
+
+.mc-auth-apply-body {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #5f6a63;
+}
+
+.mc-auth-apply-body p {
+  margin: 0 0 8px;
+}
+
+.mc-auth-apply-body ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+
+.mc-auth-apply-body li {
+  margin: 2px 0;
+}
+
+.mc-auth-apply-note {
+  color: var(--c-ink);
+}
+
+@media (max-width: 360px) {
+  .mc-auth-code-btn { min-width: 84px; font-size: 12.5px; }
+  .mc-auth-tab { font-size: 13px; }
+}

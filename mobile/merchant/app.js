@@ -1468,26 +1468,120 @@ const McMore = {
 };
 
 /* ============================================================ 6. 登录页（带门店头图呼应品牌） */
+/* 登录：密码 / 验证码 双模式 + 申请入驻入口
+   注意：验证码相关接口（/auth/sms/send、/auth/login/sms）由后端在
+   backend/sms-code-login 分支提供，主线合入前调用会报接口不存在，
+   这里只负责把错误如实抛给用户，不做任何假成功。 */
 const McAuth = {
-  data() { return { form: { phone: '', password: '' }, submitting: false, showPassword: false }; },
+  data() {
+    return {
+      mode: 'password',                                  // password | sms
+      form: { phone: '', password: '', code: '' },
+      submitting: false,
+      showPassword: false,
+      sending: false,                                    // 正在请求验证码
+      cooldown: 0,                                       // 重发倒计时（秒）
+      timer: null,
+      applying: false,                                   // 申请入驻说明展开
+    };
+  },
+  computed: {
+    phoneOk() { return /^1\d{10}$/.test(this.form.phone); },
+    codeOk() { return /^\d{6}$/.test(this.form.code); },
+    canSubmit() {
+      if (this.submitting || !this.phoneOk) return false;
+      return this.mode === 'password' ? this.form.password.length >= 6 : this.codeOk;
+    },
+    codeBtnText() {
+      if (this.sending) return '发送中…';
+      if (this.cooldown > 0) return this.cooldown + ' 秒后重发';
+      return '获取验证码';
+    },
+  },
+  beforeUnmount() { this.stopTimer(); },
   methods: {
     fill() { this.form.phone = '13800000000'; this.form.password = 'admin123'; },
+    switchMode(next) {
+      if (this.mode === next) return;
+      this.mode = next;
+      this.applying = false;
+    },
+    stopTimer() {
+      if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    },
+    /** 验证码接口来自后端 backend/sms-code-login 分支；未合入前请求会落到兜底路由并因 CSRF 返回 403，
+        直接弹「请求失败（403）」没人看得懂，这里翻译成人话。 */
+    smsFail(e) {
+      const status = e && e.status;
+      if (status === 403 || status === 404) return '验证码服务尚未开放，请先用密码登录';
+      return (e && e.message) || '验证码服务暂时不可用';
+    },
+    startCooldown(sec) {
+      this.stopTimer();
+      this.cooldown = Math.max(1, Math.round(sec || 60));
+      this.timer = setInterval(() => {
+        this.cooldown -= 1;
+        if (this.cooldown <= 0) this.stopTimer();
+      }, 1000);
+    },
+    async sendCode() {
+      if (this.sending || this.cooldown > 0) return;
+      if (!this.phoneOk) { FM.toast('请输入正确的 11 位手机号', 'danger'); return; }
+      this.sending = true;
+      try {
+        const res = await api.post('/auth/sms/send', { phone: this.form.phone });
+        this.startCooldown(res.retryAfter || 60);
+        const input = this.$refs.codeInput;
+        if (input) input.focus();
+        if (res.debugCode) {
+          // 仅后端 DEBUG + mock 短信通道时才会返回
+          this.form.code = res.debugCode;
+          FM.toast('验证码已发送（本地测试码 ' + res.debugCode + '）');
+        } else {
+          const mins = Math.max(1, Math.round((Number(res.ttl) || 300) / 60));
+          FM.toast('验证码已发送，' + mins + ' 分钟内有效');
+        }
+      } catch (e) {
+        FM.toast(this.smsFail(e), 'danger');
+      } finally {
+        this.sending = false;
+      }
+    },
     async submit() {
       if (this.submitting) return;
+      if (!this.phoneOk) { FM.toast('请输入正确的 11 位手机号', 'danger'); return; }
+      if (this.mode === 'password' && this.form.password.length < 6) {
+        FM.toast('密码至少 6 位', 'danger');
+        return;
+      }
+      if (this.mode === 'sms' && !this.codeOk) { FM.toast('请输入 6 位短信验证码', 'danger'); return; }
       this.submitting = true;
       try {
-        const user = await api.login(this.form.phone, this.form.password);
+        let user;
+        if (this.mode === 'password') {
+          user = await api.login(this.form.phone, this.form.password);
+        } else {
+          const data = await api.post('/auth/login/sms', {
+            phone: this.form.phone, code: this.form.code,
+          });
+          api.saveToken(data.token);
+          Auth.user = data.user;
+          user = data.user;
+        }
         if (!user.isMerchant) {
           await api.logout();
-          FM.toast('该账号不是商户，请使用商户账号登录', 'danger');
+          FM.toast('该账号不是商户，请使用平台开通的商户账号', 'danger');
           return;
         }
         FM.toast('欢迎回来，' + user.nickname);
+        this.stopTimer();
         refreshPendingBadge();
         router.navigate('/');
       } catch (e) {
-        FM.toast(e.message, 'danger');
-      } finally { this.submitting = false; }
+        FM.toast(this.mode === 'sms' ? this.smsFail(e) : e.message, 'danger');
+      } finally {
+        this.submitting = false;
+      }
     },
   },
   template: `
@@ -1498,23 +1592,70 @@ const McAuth = {
         <span class="mc-auth-eyebrow">果子来了 · 商户端</span>
         <h1>商户工作台</h1>
         <p class="mc-auth-sub">管理门店鲜果上下架、预约订单流转、会员储值与门店公告。</p>
-        <form @submit.prevent="submit">
+
+        <div class="mc-auth-tabs" role="tablist" aria-label="登录方式">
+          <button type="button" role="tab" id="mc-tab-password"
+                  :aria-selected="mode === 'password' ? 'true' : 'false'"
+                  :class="['mc-auth-tab', mode === 'password' ? 'is-on' : '']"
+                  @click="switchMode('password')">密码登录</button>
+          <button type="button" role="tab" id="mc-tab-sms"
+                  :aria-selected="mode === 'sms' ? 'true' : 'false'"
+                  :class="['mc-auth-tab', mode === 'sms' ? 'is-on' : '']"
+                  @click="switchMode('sms')">验证码登录</button>
+        </div>
+
+        <form @submit.prevent="submit" novalidate>
           <div class="fm-field">
             <label class="fm-label" for="mc-phone">商户手机号</label>
-            <input id="mc-phone" class="fm-input" type="tel" inputmode="numeric" maxlength="11" v-model.trim="form.phone" placeholder="请输入 11 位商户账号" required>
+            <input id="mc-phone" class="fm-input" type="tel" inputmode="numeric" maxlength="11"
+                   autocomplete="tel" v-model.trim="form.phone" placeholder="请输入 11 位商户账号">
           </div>
-          <div class="fm-field">
+
+          <div class="fm-field" v-if="mode === 'password'">
             <label class="fm-label" for="mc-pwd">密码</label>
             <div class="mc-password">
-              <input id="mc-pwd" class="fm-input" :type="showPassword ? 'text' : 'password'" v-model="form.password" placeholder="请输入密码" required>
+              <input id="mc-pwd" class="fm-input" :type="showPassword ? 'text' : 'password'"
+                     autocomplete="current-password" v-model="form.password" placeholder="请输入密码">
               <button type="button" @click="showPassword = !showPassword">{{ showPassword ? '隐藏' : '显示' }}</button>
             </div>
           </div>
-          <button class="fm-btn fm-btn-primary fm-btn-block fm-btn-lg" :disabled="submitting" type="submit">
-            {{ submitting ? '登录中…' : '立即登录' }}
+
+          <div class="fm-field" v-else>
+            <label class="fm-label" for="mc-code">短信验证码</label>
+            <div class="mc-auth-code">
+              <input id="mc-code" ref="codeInput" class="fm-input" type="text" inputmode="numeric" maxlength="6"
+                     autocomplete="one-time-code" v-model.trim="form.code" placeholder="6 位数字">
+              <button type="button" class="mc-auth-code-btn"
+                      :disabled="sending || cooldown > 0" @click="sendCode">{{ codeBtnText }}</button>
+            </div>
+            <p class="mc-auth-hint">验证码只用于已开通的商户账号；平台未开通的手机号无法进入工作台。</p>
+          </div>
+
+          <button class="fm-btn fm-btn-primary fm-btn-block fm-btn-lg"
+                  :disabled="!canSubmit" type="submit">
+            {{ submitting ? '登录中…' : (mode === 'password' ? '立即登录' : '验证码登录') }}
           </button>
         </form>
+
+        <div class="mc-auth-apply" :class="{ 'is-open': applying }">
+          <button type="button" class="mc-auth-apply-toggle"
+                  :aria-expanded="applying ? 'true' : 'false'" @click="applying = !applying">
+            <span>没有商户账号？申请入驻</span>
+            <span class="mc-auth-chevron" aria-hidden="true">›</span>
+          </button>
+          <div class="mc-auth-apply-body" v-if="applying">
+            <p>商户账号由平台审核后开通，暂不支持自助注册。需要准备：</p>
+            <ul>
+              <li>门店名称与所在区域</li>
+              <li>营业执照或经营场所凭证</li>
+              <li>联系人手机号（开通后作为登录账号）</li>
+            </ul>
+            <p class="mc-auth-apply-note">审核通过后即可用该手机号在此页登录。</p>
+            <button type="button" class="fm-btn fm-btn-block fm-btn-sm" @click="applying = false">我知道了</button>
+          </div>
+        </div>
       </div>
+
       <details class="mc-demo">
         <summary>演示商户账号</summary>
         <p>13800000000 / admin123</p>
