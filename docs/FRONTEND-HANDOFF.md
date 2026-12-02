@@ -66,21 +66,31 @@ python -m venv .venv
 
 ---
 
-## 4. 接口总表（31 个）
+## 4. 接口总表（33 个）
 
 前缀统一 `/api`。鉴权列：**公开** = 无需令牌；**登录** = 带令牌；**商户** = 令牌 + 商户角色。
 
-### 4.1 账户（5 个）
+### 4.1 账户（7 个）
 
 | 方法 | 路径 | 鉴权 | 入参 | 返回 |
 |---|---|---|---|---|
 | POST | `/auth/register` | 公开 | `phone, password, nickname?` | `{token, user}` |
 | POST | `/auth/login` | 公开 | `phone, password` | `{token, user}` |
+| POST | `/auth/sms/send` | 公开 | `phone` | `{retryAfter:60, ttl:300, debugCode?}` |
+| POST | `/auth/login/sms` | 公开 | `phone, code` | `{token, user, created}` |
 | POST | `/auth/logout` | 登录 | — | `{ok:true}` |
 | GET | `/auth/me` | 登录 | — | `{user, balanceLogs[], pointsLogs[]}`（各 20 条） |
 | POST | `/auth/profile` | 登录 | `nickname` | `{user}` |
 
 `user` 字段：`id, phone, nickname, role, isMerchant, balanceCents, points, createdAt, lastLogin`。
+
+**手机验证码（登录即注册，会员/商户都可用）**
+
+- 流程：`POST /auth/sms/send` 拿码 → 用户输入 → `POST /auth/login/sms` 换 `{token, user}`，之后与密码登录完全一样，前端不用改登录态逻辑。
+- 手机号没注册过时后端**自动建号**（`created: true`，昵称默认「果友+后 4 位」，余额与积分 0）；已注册则直接登录（`created: false`，角色不变，商户号也能验证码登录）。
+- 限制：验证码 6 位、**5 分钟**有效、**一次性**、输错 **5 次作废**；同一手机号 **60 秒**只能发一次，每小时 5 条；同一 IP 每小时 20 条。超限返回 429，`error` 里是中文提示。
+- 本地/演示：`SMS_MODE=mock` 时验证码**不发短信**，打印在服务端控制台，并且在 `DEBUG=1` 下额外放在响应的 `debugCode` 里，方便联调；上线前把 `SMS_MODE` 换成真实通道（改 `shop/api.py` 的 `_deliver_sms` 一处即可）。
+- 前端要做：发送按钮按 `retryAfter` 倒计时、`ttl` 显示「5 分钟内有效」、6 位数字键盘、失败时直接展示 `error` 文案。
 
 ### 4.2 商品（6 个）
 

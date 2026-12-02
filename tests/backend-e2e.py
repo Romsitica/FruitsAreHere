@@ -19,13 +19,15 @@ NEW_PHONE = "137" + "".join(random.choice("0123456789") for _ in range(8))
 results = []
 
 
-def call(method, path, payload=None, token=None, expect=200):
+def call(method, path, payload=None, token=None, expect=200, headers=None):
     url = BASE + path
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Content-Type", "application/json")
     if token:
         req.add_header("Authorization", "Bearer " + token)
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             return resp.status, json.loads(resp.read().decode())
@@ -349,6 +351,51 @@ check("revenueTrend has 30 points",
       str(len(r.get("stats", {}).get("revenueTrend", []))))
 st, r = call("GET", "/merchant/stats?days=abc", token=mt)
 check("bad days -> 400", st == 400, f"{st} {r.get('error', '')}")
+
+# 15. 手机验证码登录 / 注册（mock 通道；验证码回显在 debugCode）
+def sms_send(phone, ip):
+    return call("POST", "/auth/sms/send", {"phone": phone},
+                headers={"X-Forwarded-For": ip})
+
+
+def rand_phone():
+    return "137" + "".join(random.choice("0123456789") for _ in range(8))
+
+
+sms_phone, sms_ip = rand_phone(), "203.0.113." + str(random.randint(1, 254))
+st, r = sms_send(sms_phone, sms_ip)
+code = r.get("debugCode", "")
+check("sms send (mock) returns 6-digit code", st == 200 and len(code) == 6, f"{st} {code}")
+check("sms send returns retryAfter=60", r.get("retryAfter") == 60, str(r.get("retryAfter")))
+
+st, r = sms_send(sms_phone, sms_ip)
+check("sms resend within 60s -> 429", st == 429, f"{st} {r.get('error', '')}")
+
+st, r = call("POST", "/auth/login/sms", {"phone": sms_phone, "code": "000000" if code != "000000" else "111111"})
+check("sms wrong code -> 400", st == 400, r.get("error", ""))
+
+st, r = call("POST", "/auth/login/sms", {"phone": sms_phone, "code": code})
+check("sms login auto-registers new phone", st == 200 and r.get("created") is True
+      and len(r.get("token", "")) == 48, f"{st}")
+sms_token = r.get("token", "")
+
+st, r = call("POST", "/auth/login/sms", {"phone": sms_phone, "code": code})
+check("sms code is one-time", st == 400, r.get("error", ""))
+
+st, r = call("GET", "/auth/me", token=sms_token)
+check("sms token works on /auth/me", st == 200 and r.get("user", {}).get("phone") == sms_phone, f"{st}")
+
+st, r = sms_send("12345", sms_ip)
+check("sms bad phone -> 400", st == 400, f"{st}")
+
+lock_phone = rand_phone()
+st, r = sms_send(lock_phone, "203.0.113." + str(random.randint(1, 254)))
+lock_code = r.get("debugCode", "")
+for _ in range(5):
+    call("POST", "/auth/login/sms",
+         {"phone": lock_phone, "code": "999999" if lock_code != "999999" else "888888"})
+st, r = call("POST", "/auth/login/sms", {"phone": lock_phone, "code": lock_code})
+check("5 wrong attempts invalidate code", st == 400 and "次数" in r.get("error", ""), r.get("error", ""))
 
 failed = [n for n, okk, _ in results if not okk]
 print(f"\n{len(results) - len(failed)}/{len(results)} passed")

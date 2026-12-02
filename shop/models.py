@@ -52,6 +52,22 @@ class AuthToken(models.Model):
         db_table = "shop_auth_token"
 
 
+class SmsCode(models.Model):
+    """手机验证码：只存哈希，一次性使用，错误次数入库以便限次。"""
+
+    phone = models.CharField("手机号", max_length=20, db_index=True)
+    code_hash = models.CharField("验证码哈希", max_length=128)
+    expires_at = models.DateTimeField("过期时间")
+    used = models.BooleanField("已使用", default=False)
+    attempts = models.IntegerField("错误次数", default=0)
+    ip = models.CharField("来源 IP", max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "shop_sms_code"
+        ordering = ["-id"]
+
+
 class Product(models.Model):
     """商品（水果）。"""
 
