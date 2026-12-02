@@ -7,6 +7,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate
@@ -23,17 +24,28 @@ from .auth import (
 )
 from .models import (
     Announcement,
+    AuthToken,
     BalanceLog,
     Order,
     PointsLog,
     Prize,
     Product,
     Redemption,
+    SmsCode,
     User,
 )
 
 PHONE_RE = re.compile(r"^1[3-9]\d{9}$")
 POINTS_PER_YUAN = 1  # 每消费 1 元累计 1 积分
+
+# 手机验证码：5 分钟有效、5 次错误作废、60 秒可重发
+SMS_CODE_TTL = 300
+SMS_RESEND_SECONDS = 60
+SMS_MAX_ATTEMPTS = 5
+# 限频按三个维度：手机号每小时、IP 每小时、全站每天（防被刷短信）
+SMS_PHONE_HOURLY = 5
+SMS_IP_HOURLY = 20
+SMS_DAILY_TOTAL = 200
 
 
 # ---------------------------------------------------------------- 内部工具
@@ -153,12 +165,16 @@ def register(request):
 @api(methods=("POST",))
 def login(request):
     data = body(request)
-    phone = need_str(data, "phone", max_length=11)
     password = need_str(data, "password", max_length=64)
+    # 账号可以是手机号或用户名；老前端只传 phone，继续保持兼容
+    account = (
+        need_str(data, "account", max_length=32, required=False)
+        or need_str(data, "phone", max_length=11)
+    )
 
-    user = User.objects.filter(phone=phone).first()
+    user = User.objects.filter(Q(phone=account) | Q(username=account)).first()
     if user is None or not check_password(password, user.password):
-        raise ApiError("手机号或密码不正确", status=401)
+        raise ApiError("账号或密码不正确", status=401)
 
     user.last_login = datetime.now()
     user.save(update_fields=["last_login"])
@@ -189,6 +205,132 @@ def update_profile(request):
     user.nickname = nickname
     user.save(update_fields=["nickname"])
     return ok(user=user.to_dict())
+
+
+# ---------------------------------------------------------------- 手机验证码
+def _client_ip(request):
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    return (forwarded.split(",")[0].strip() or request.META.get("REMOTE_ADDR", ""))[:64]
+
+
+def _hit(key, limit, window):
+    """同一窗口内计次，超过 limit 返回 True。
+
+    ponytail: 计数放 LocMem 缓存，单进程够用；换成多 worker 的 gunicorn 时
+    各进程各算一份，需要换 Redis 或落库计数。
+    """
+    if cache.add(key, 1, window):
+        return False
+    try:
+        count = cache.incr(key)
+    except ValueError:  # key 恰好在 incr 前过期
+        cache.set(key, 1, window)
+        return False
+    return count > limit
+
+
+def _deliver_sms(phone, code):
+    """发验证码。mock 只打印；接真实服务商时只改这里，其它代码不动。"""
+    if getattr(settings, "SMS_MODE", "mock") == "mock":
+        print(f"[SMS-MOCK] {phone} 验证码 {code}（{SMS_CODE_TTL // 60} 分钟内有效）", flush=True)
+        return
+    raise ApiError("短信服务未配置，请先在 settings 里接入服务商", status=503)
+
+
+def _consume_sms(phone, code):
+    record = SmsCode.objects.filter(phone=phone, used=False).first()
+    if record is None:
+        raise ApiError("验证码已失效，请重新获取")
+    if record.expires_at < datetime.now():
+        raise ApiError("验证码已过期，请重新获取")
+    if record.attempts >= SMS_MAX_ATTEMPTS:
+        raise ApiError("错误次数过多，请重新获取验证码")
+    if not check_password(code, record.code_hash):
+        record.attempts += 1
+        record.save(update_fields=["attempts"])
+        left = SMS_MAX_ATTEMPTS - record.attempts
+        raise ApiError(f"验证码不正确，还可尝试 {left} 次" if left > 0 else "错误次数过多，请重新获取验证码")
+    # 条件更新：并发下只有一个请求能把这条码用掉
+    if not SmsCode.objects.filter(pk=record.pk, used=False).update(used=True):
+        raise ApiError("验证码已失效，请重新获取")
+
+
+@api(methods=("POST",))
+def sms_send(request):
+    data = body(request)
+    phone = need_str(data, "phone", max_length=11)
+    if not PHONE_RE.match(phone):
+        raise ApiError("手机号格式不正确")
+    ip = _client_ip(request)
+    today = datetime.now().strftime("%Y%m%d")
+    if (
+        _hit(f"sms:phone:{phone}", SMS_PHONE_HOURLY, 3600)
+        or _hit(f"sms:ip:{ip}", SMS_IP_HOURLY, 3600)
+        or _hit(f"sms:day:{today}", SMS_DAILY_TOTAL, 86400)
+    ):
+        raise ApiError("获取验证码过于频繁，请稍后再试", status=429)
+    if not cache.add(f"sms:cooldown:{phone}", 1, SMS_RESEND_SECONDS):
+        raise ApiError(f"请 {SMS_RESEND_SECONDS} 秒后再获取验证码", status=429)
+    code = f"{secrets.randbelow(1000000):06d}"
+    SmsCode.objects.filter(phone=phone, used=False).update(used=True)  # 旧码作废
+    SmsCode.objects.create(
+        phone=phone,
+        code_hash=make_password(code),
+        expires_at=datetime.now() + timedelta(seconds=SMS_CODE_TTL),
+        ip=ip,
+    )
+    _deliver_sms(phone, code)
+    payload = {"retryAfter": SMS_RESEND_SECONDS, "ttl": SMS_CODE_TTL}
+    # 仅 DEBUG + mock 时回显，接真实通道或上生产都不会出现
+    if settings.DEBUG and getattr(settings, "SMS_MODE", "mock") == "mock":
+        payload["debugCode"] = code
+    return ok(**payload)
+
+
+@api(methods=("POST",))
+def sms_login(request):
+    """验证码登录；手机号没注册过就顺手注册（电商平台那种）。"""
+    data = body(request)
+    phone = need_str(data, "phone", max_length=11)
+    code = need_str(data, "code", max_length=6)
+    if not PHONE_RE.match(phone):
+        raise ApiError("手机号格式不正确")
+    _consume_sms(phone, code)
+    user = User.objects.filter(phone=phone).first()
+    created = False
+    if user is None:
+        user = User.objects.create(
+            username=phone,
+            phone=phone,
+            nickname=f"果友{phone[-4:]}",
+            role=User.ROLE_MEMBER,
+            password=make_password(secrets.token_hex(16)),  # 无密码登录，占位口令
+        )
+        created = True
+    user.last_login = datetime.now()
+    user.save(update_fields=["last_login"])
+    return ok(token=issue_token(user), user=user.to_dict(), created=created)
+
+
+@api(methods=("POST",))
+def password_reset(request):
+    """忘记密码：验证码校验通过后重设密码，并让该账号所有旧令牌失效。"""
+    data = body(request)
+    phone = need_str(data, "phone", max_length=11)
+    code = need_str(data, "code", max_length=6)
+    password = need_str(data, "password", max_length=64)
+    if not PHONE_RE.match(phone):
+        raise ApiError("手机号格式不正确")
+    if len(password) < 6:
+        raise ApiError("密码至少 6 位")
+    user = User.objects.filter(phone=phone).first()
+    if user is None:
+        raise ApiError("该手机号未注册", status=404)
+    _consume_sms(phone, code)
+    user.password = make_password(password)
+    user.save(update_fields=["password"])
+    AuthToken.objects.filter(user=user).delete()
+    return ok()
 
 
 # ---------------------------------------------------------------- 商品

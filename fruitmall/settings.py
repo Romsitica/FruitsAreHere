@@ -79,6 +79,9 @@ USE_I18N = True
 USE_TZ = False  # 使用本地时间，便于前台直接展示
 
 STATIC_URL = "static/"
+# 短信通道：mock = 不发真短信，验证码打印到控制台（本地/课程演示用）；
+# aliyun = 接真实服务商，只需改 shop/api.py 的 _deliver_sms
+SMS_MODE = os.environ.get("SMS_MODE", "mock")
 STATICFILES_DIRS = [
     BASE_DIR / "frontend" / "static",   # PC 版资源 + Vue/Bootstrap
     BASE_DIR / "mobile",                # 移动端资源：/static/shared、/static/customer、/static/merchant
