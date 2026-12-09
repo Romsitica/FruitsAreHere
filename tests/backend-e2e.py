@@ -258,6 +258,14 @@ rid = r.get("redemption", {}).get("id")
 st, r = call("POST", f"/redemptions/{rid}/status", {"status": "done"}, token=mt)
 check("merchant marks redemption done", st == 200, str(st))
 
+# 重复发放/已发放后再取消：必须 400 + 中文提示，不能 500（此前读不存在的 status_text 抛 AttributeError）
+st, r = call("POST", f"/redemptions/{rid}/status", {"status": "done"}, token=mt)
+check("re-issue done redemption -> 400 not 500",
+      st == 400 and "已发放" in r.get("error", ""), f"{st} {r.get('error', '')}")
+st, r = call("POST", f"/redemptions/{rid}/status", {"status": "cancelled"}, token=mt)
+check("cancel done redemption -> 400",
+      st == 400 and "已发放" in r.get("error", ""), f"{st} {r.get('error', '')}")
+
 # 清理大额商品
 st, r = call("DELETE", f"/merchant/products/{big_pid}/delete", token=mt)
 check("cleanup high-value product", st == 200, str(st))
