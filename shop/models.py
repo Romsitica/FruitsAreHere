@@ -248,6 +248,11 @@ class Redemption(models.Model):
         verbose_name = "兑换记录"
         verbose_name_plural = "兑换记录"
 
+    @property
+    def status_text(self):
+        """与 Order 保持一致：接口报错和出参都用中文状态，避免直接拼英文状态码。"""
+        return self.STATUS_TEXT.get(self.status, self.status)
+
     def to_dict(self):
         return {
             "id": self.id,
@@ -259,7 +264,7 @@ class Redemption(models.Model):
             "imageUrl": self.prize.image_url if self.prize else "",
             "costPoints": self.cost_points,
             "status": self.status,
-            "statusText": self.STATUS_TEXT.get(self.status, self.status),
+            "statusText": self.status_text,
             "createdAt": self.created_at.strftime("%Y-%m-%d %H:%M:%S"),
         }
 
